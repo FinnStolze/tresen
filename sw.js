@@ -1,5 +1,5 @@
 // Tresen – Service Worker: App-Shell offline, Kartenkacheln mit begrenztem Cache
-const SHELL = 'tresen-shell-v8';
+const SHELL = 'tresen-shell-v9';
 const TILES = 'tresen-tiles-v3';
 const MAX_TILES = 1500;
 const ASSETS = [

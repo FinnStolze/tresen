@@ -175,6 +175,14 @@ select.in{appearance:none;-webkit-appearance:none;padding:0 10px;text-align:cent
 #detail .acts{margin-top:12px}
 #detail .btn{height:44px;font-size:15px}
 #detail .osm{margin-top:10px;font-size:12px}
+#detail.peek{transform:translateY(calc(100% - 58px - var(--safe-b)));overflow:hidden}
+#detail .peekbar{display:none;text-align:center;font-size:14px;padding:0 8px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#detail .peekbar b{font:400 19px/1 var(--serif);font-weight:400}
+#detail.peek .peekbar{display:block}
+#detail.peek .pager{display:none}
+#detail.peek .grab{background:rgba(214,170,90,.55)}
+#fabs{transition:bottom .35s cubic-bezier(.2,.9,.25,1)}
+body.peeking #fabs{bottom:calc(var(--safe-b) + 72px)}
 .pager{display:flex;align-items:center;gap:6px;margin:0 0 8px;color:var(--mute);font-size:12px}
 .pager button{width:30px;height:26px;border-radius:9px;background:rgba(255,255,255,.07);color:var(--ink);font-size:16px;line-height:1}
 .pager button:disabled{opacity:.3}
@@ -509,7 +517,7 @@ map.on('click',e=>{
 const sheets=['edit','beer','detail','all'];
 const modalOpen=()=>['edit','beer','all'].some(s=>$(s).classList.contains('open'));
 function open(id){sheets.forEach(s=>$(s).classList.toggle('open',s===id));$('scrim').classList.toggle('on',id!=='detail')}
-function closeAll(){sheets.forEach(s=>$(s).classList.remove('open'));$('scrim').classList.remove('on');draft=null;hl=null;selId=null;cur=null;ring=[];clearRoute();renderPins()}
+function closeAll(){sheets.forEach(s=>$(s).classList.remove('open'));$('scrim').classList.remove('on');draft=null;hl=null;selId=null;cur=null;ring=[];clearRoute();peek=false;$('detail').classList.remove('peek');document.body.classList.remove('peeking');renderPins()}
 $('scrim').onclick=closeAll;
 document.addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeAll()});
 document.addEventListener('keydown',e=>{
@@ -522,8 +530,17 @@ $('lightbox').onclick=()=>$('lightbox').classList.remove('on');
 const showPhoto=u=>{$('lightbox').querySelector('img').src=u;$('lightbox').classList.add('on')};
 
 /* Karte so verschieben, dass die Kneipe über der Infokarte sichtbar ist */
+let peek=false,stepping=false;
+const PEEK=58;
+function setPeek(on){
+  const s=$('detail');if(on===peek)return;
+  const full=Math.min(s.offsetHeight||0,innerHeight*.6);
+  peek=on;s.classList.toggle('peek',on);document.body.classList.toggle('peeking',on);
+  if(on)s.scrollTop=0;
+  if(s.classList.contains('open'))map.panBy([0,(on?-1:1)*(full-PEEK)/2],{animate:true});
+}
 function focusOn(ll,zoom){
-  const z=zoom||map.getZoom(), h=Math.min($('detail').offsetHeight||0,innerHeight*.6);
+  const z=zoom||map.getZoom(), h=peek?PEEK:Math.min($('detail').offsetHeight||0,innerHeight*.6);
   const c=map.unproject(map.project(ll,z).add([0,h/2]),z);
   if(z!==map.getZoom())map.flyTo(c,z,{duration:.8});else map.panTo(c,{animate:true});
 }
@@ -659,6 +676,7 @@ function renderInfo(p,saved){
   const rc=routeCache.get(rkey(p)), meta=p.kind||'';
   const n=ring.length;
   $('detail').innerHTML=`<div class="grab"></div>
+    <div class="peekbar"><b>${esc(p.name)}</b> <span id="dWalk2">${rc?` · <span class="route-time">${Math.max(1,Math.round(rc.dur/60))} Min.</span> zu Fuß`:''}</span></div>
     ${n>1?`<div class="pager"><button id="dPrev" aria-label="Nähere Kneipe" ${ringIdx<=0?'disabled':''}>‹</button><span>${ringIdx+1} / ${n} · nach Entfernung – wischen</span><button id="dNext" aria-label="Nächste Kneipe" ${ringIdx>=n-1?'disabled':''}>›</button></div>`:''}
     <div class="hero" id="dHero">${pubArt(p.name)}
       <button class="herocam" id="dCam" aria-label="Foto der Kneipe aufnehmen oder auswählen">${camSvg}<span>${p.photo?'Foto ändern':'Foto'}</span></button></div>
@@ -689,6 +707,7 @@ function renderInfo(p,saved){
     photoUrl(el.dataset.pt).then(u=>{if(!u)return;el.style.backgroundImage=`url("${u}")`;el.classList.add('has');el.onclick=()=>showPhoto(u)});
   });
   $('detail').scrollTop=0;
+  if(!stepping&&peek){peek=false;$('detail').classList.remove('peek');document.body.classList.remove('peeking')}
   open('detail');
 }
 function showDetail(id,zoom){
@@ -730,7 +749,7 @@ async function showRoute(p){
   }
   if(routeWant!==k)return;
   drawRoute(r);
-  const w=$('dWalk');if(w)w.innerHTML=walkTxt(r,p.kind)
+  const w=$('dWalk');if(w)w.innerHTML=walkTxt(r,p.kind);const w2=$('dWalk2');if(w2)w2.innerHTML=` · <span class="route-time">${Math.max(1,Math.round(r.dur/60))} Min.</span> zu Fuß`
 }
 
 /* Kneipen nach Entfernung durchblättern (Wischen links/rechts) */
@@ -755,38 +774,52 @@ function syncRing(p){
   ringIdx=Math.max(0,i);
 }
 function openItem(x,zoom){const own=x.id?pubs.find(p=>p.id===x.id):knownAt(x);if(own)showDetail(own.id,zoom);else showOsm(x,zoom)}
+const py=()=>peek?`translateY(${$('detail').offsetHeight-PEEK}px) `:'';
 function step(d){
   const i=ringIdx+d;if(i<0||i>=ring.length){bump(d);return}
   const x=ring[i], s=$('detail');
-  s.style.transition='transform .16s ease-in';s.style.transform=`translateX(${d>0?-110:110}%)`;
+  s.style.transition='transform .16s ease-in';s.style.transform=`${py()}translateX(${d>0?-110:110}%)`;
   setTimeout(()=>{
     ringIdx=i;
-    openItem(x);
-    s.style.transition='none';s.style.transform=`translateX(${d>0?110:-110}%)`;s.offsetWidth;
-    s.style.transition='transform .22s cubic-bezier(.2,.9,.25,1)';s.style.transform='translateX(0)';
+    stepping=true;try{openItem(x)}finally{stepping=false}
+    s.style.transition='none';s.style.transform=`${py()}translateX(${d>0?110:-110}%)`;s.offsetWidth;
+    s.style.transition='transform .22s cubic-bezier(.2,.9,.25,1)';s.style.transform=py()+'translateX(0)';
     setTimeout(()=>{s.style.transition='';s.style.transform=''},240);
   },160);
 }
 function bump(d){
-  const s=$('detail');s.style.transition='transform .12s';s.style.transform=`translateX(${d>0?-18:18}px)`;
-  setTimeout(()=>{s.style.transform='translateX(0)';setTimeout(()=>{s.style.transition='';s.style.transform=''},130)},120);
+  const s=$('detail');s.style.transition='transform .12s';s.style.transform=`${py()}translateX(${d>0?-18:18}px)`;
+  setTimeout(()=>{s.style.transform=py()+'translateX(0)';setTimeout(()=>{s.style.transition='';s.style.transform=''},130)},120);
 }
 (()=>{
-  const s=$('detail');let x0=0,y0=0,dx=0,mode=null;
-  s.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0;mode=null},{passive:true});
+  const s=$('detail');let x0=0,y0=0,dx=0,dy=0,mode=null;
+  const reset=()=>{s.style.transition='transform .22s cubic-bezier(.2,.9,.25,1)';s.style.transform='';setTimeout(()=>{s.style.transition=''},230)};
+  s.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=dy=0;mode=null},{passive:true});
   s.addEventListener('touchmove',e=>{
-    if(mode==='v')return;
-    const t=e.touches[0];dx=t.clientX-x0;const dy=t.clientY-y0;
-    if(!mode){if(Math.abs(dx)<8&&Math.abs(dy)<8)return;mode=Math.abs(dx)>Math.abs(dy)?'h':'v';if(mode==='v')return}
-    e.preventDefault();
-    const edge=(dx>0&&ringIdx<=0)||(dx<0&&ringIdx>=ring.length-1);
-    s.style.transition='none';s.style.transform=`translateX(${edge?dx/4:dx}px)`;
+    if(mode==='scroll')return;
+    const t=e.touches[0];dx=t.clientX-x0;dy=t.clientY-y0;
+    if(!mode){
+      if(Math.abs(dx)<8&&Math.abs(dy)<8)return;
+      if(Math.abs(dx)>Math.abs(dy))mode='h';
+      else mode=(peek||(dy>0&&s.scrollTop<=0))?'v':'scroll';
+      if(mode==='scroll')return;
+    }
+    e.preventDefault();s.style.transition='none';
+    if(mode==='h'){const edge=(dx>0&&ringIdx<=0)||(dx<0&&ringIdx>=ring.length-1);s.style.transform=`${peek?`translateY(${s.offsetHeight-PEEK}px) `:''}translateX(${edge?dx/4:dx}px)`}
+    else{const base=peek?s.offsetHeight-PEEK:0;s.style.transform=`translateY(${Math.max(0,base+(peek&&dy>0?dy/3:dy))}px)`}
   },{passive:false});
   s.addEventListener('touchend',()=>{
-    if(mode!=='h')return;mode=null;
-    if(Math.abs(dx)>60)step(dx<0?1:-1);
-    else{s.style.transition='transform .2s';s.style.transform='translateX(0)';setTimeout(()=>{s.style.transition='';s.style.transform=''},210)}
+    const m=mode;mode=null;
+    if(m==='h'){if(Math.abs(dx)>60){s.style.transition='';s.style.transform='';step(dx<0?1:-1)}else reset();return}
+    if(m!=='v')return;
+    s.style.transition='';s.style.transform='';
+    if(!peek&&dy>70)setPeek(true);
+    else if(peek&&dy<-30)setPeek(false);
+    else if(peek&&dy>60)closeAll();
+    else reset();
   });
+  // Tipp auf den Reiter klappt die Infokarte wieder auf
+  s.addEventListener('click',e=>{if(peek){e.stopPropagation();e.preventDefault();setPeek(false)}},true);
 })();
 document.addEventListener('keydown',e=>{
   if(!$('detail').classList.contains('open')||modalOpen()||e.target.matches('input,textarea'))return;
