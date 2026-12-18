@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>Tresen</title>
+<meta name="description" content="Kneipen auf der Karte markieren – mit Bewertung, Biersorten und Preisen.">
+<meta name="theme-color" content="#121418">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tresen">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css">
+<style>
+:root{
+  --bg:#121418; --glass:rgba(28,30,36,.72); --glass2:rgba(44,47,55,.8);
+  --line:rgba(255,255,255,.08); --ink:#f3efe6; --mute:#9a9ca3;
+  --foam:#f3efe6; --hop:#c6f06b; --coral:#ff7a59;
+  --r:22px; --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+  --serif:"Instrument Serif",Georgia,serif;
+  --sans:"Inter Tight",-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;
+}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 var(--sans);overflow:hidden;overscroll-behavior:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--hop);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#map{position:fixed;inset:0;background:#232325}
+.leaflet-container{background:#232325;font-family:var(--sans)}
+.leaflet-control-attribution{background:rgba(18,20,24,.6)!important;color:#777!important;font-size:10px!important;border-radius:8px 0 0 0;backdrop-filter:blur(8px)}
+.leaflet-control-attribution a{color:#aaa!important}
+.leaflet-bottom{bottom:var(--safe-b)}
+
+.glass{background:var(--glass);backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4);border:1px solid var(--line);box-shadow:0 10px 40px rgba(0,0,0,.45)}
+
+/* Top bar */
+#top{position:fixed;z-index:500;left:12px;right:12px;top:calc(var(--safe-t) + 12px);display:flex;gap:10px;align-items:center;padding:8px 8px 8px 18px;border-radius:999px;max-width:560px;margin:0 auto}
+#brand{font:italic 26px/1 var(--serif);letter-spacing:.01em;white-space:nowrap}
+#brand b{font-style:normal;color:var(--hop);font-weight:400}
+#q{flex:1;height:40px;border:0;border-radius:999px;background:rgba(255,255,255,.07);padding:0 16px;font-size:16px;outline:none}
+#q::placeholder{color:var(--mute)}
+#results{position:fixed;z-index:520;left:12px;right:12px;top:calc(var(--safe-t) + 76px);max-width:560px;margin:0 auto;border-radius:22px;padding:6px;max-height:min(56vh,420px);overflow-y:auto}
+.res{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 12px;border-radius:16px}
+.res:hover,.res:focus-visible{background:rgba(255,255,255,.06)}
+.res .dot{width:12px;height:12px;border-radius:50%;background:#ff9f0a;flex:none;box-shadow:0 0 0 3px rgba(255,159,10,.18)}
+.res .dot.own{background:var(--hop);box-shadow:0 0 0 3px rgba(198,240,107,.18)}
+.res .t{flex:1}
+.res b{display:block;font-weight:500}
+.res small{color:var(--mute);font-size:13px}
+.res.none{color:var(--mute);font-size:14px;display:block}
+
+/* FABs */
+#fabs{position:fixed;z-index:500;right:12px;bottom:calc(var(--safe-b) + 28px);display:flex;flex-direction:column;gap:10px}
+.fab{width:52px;height:52px;border-radius:18px;display:grid;place-items:center}
+.fab svg{width:22px;height:22px;stroke:var(--ink);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.fab.main{background:var(--hop);border:0;box-shadow:0 10px 30px rgba(198,240,107,.25)}
+.fab.main svg{stroke:#111}
+#count{position:absolute;margin:-30px 0 0 34px;background:var(--coral);color:#111;font-size:11px;font-weight:600;border-radius:999px;padding:1px 6px}
+
+#hint{position:fixed;z-index:400;left:50%;transform:translateX(-50%);bottom:calc(var(--safe-b) + 30px);padding:10px 16px;border-radius:999px;font-size:14px;color:var(--mute);white-space:nowrap;transition:opacity .3s}
+
+/* Pins */
+.pin{width:40px;height:48px;position:relative}
+.pin .b{position:absolute;left:2px;top:0;width:36px;height:36px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:var(--foam);box-shadow:0 6px 16px rgba(0,0,0,.5);border:2px solid #121418}
+.pin span{position:absolute;left:0;top:7px;width:40px;text-align:center;font:600 13px/22px var(--sans);color:#121418}
+.pin.top .b{background:var(--hop)}
+.pin.low .b{background:#8a8c93}
+.pin.sel .b{background:var(--coral)}
+.me{width:18px;height:18px;border-radius:50%;background:#3d8bff;border:3px solid #fff;box-shadow:0 0 0 8px rgba(61,139,255,.25)}
+
+/* Sheets */
+.sheet{position:fixed;z-index:600;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;border-radius:var(--r) var(--r) 0 0;padding:10px 20px calc(var(--safe-b) + 20px);max-height:86vh;overflow-y:auto;transform:translateY(105%);transition:transform .35s cubic-bezier(.2,.9,.25,1);border-bottom:0}
+.sheet.open{transform:none}
+.grab{width:40px;height:5px;border-radius:9px;background:rgba(255,255,255,.2);margin:0 auto 14px}
+.sheet h2{font:400 34px/1.05 var(--serif);margin:0 0 4px}
+.sub{color:var(--mute);font-size:14px;margin:0 0 18px}
+.row{display:flex;gap:10px;align-items:center}
+.sp{flex:1}
+.x{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.08);display:grid;place-items:center;flex:none}
+.x svg{width:16px;height:16px;stroke:var(--ink);stroke-width:2;fill:none;stroke-linecap:round}
+
+label.l{display:block;font-size:13px;color:var(--mute);margin:16px 0 6px}
+.in{width:100%;height:46px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.05);padding:0 14px;font-size:16px;outline:none}
+.in:focus{border-color:rgba(198,240,107,.5)}
+textarea.in{height:80px;padding:12px 14px;resize:none}
+select.in{appearance:none;-webkit-appearance:none;padding:0 10px;text-align:center}
+
+.stars{display:flex;gap:6px}
+.stars button{width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.05);display:grid;place-items:center}
+.stars svg{width:22px;height:22px;fill:none;stroke:#5c5f66;stroke-width:1.6}
+.stars button.on svg{fill:var(--hop);stroke:var(--hop)}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.phwrap{position:relative;margin-top:4px}
+.photo{width:100%;aspect-ratio:16/10;border-radius:18px;border:1px dashed rgba(255,255,255,.18);background:rgba(255,255,255,.04) center/cover no-repeat;display:grid;place-items:center;color:var(--mute);font-size:15px}
+.photo .lbl{display:flex;flex-direction:column;align-items:center;gap:8px}
+.photo svg{width:30px;height:30px;stroke:var(--mute);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.photo.has{border:1px solid var(--line)}
+.photo.has .lbl{display:none}
+.phdel{position:absolute;right:10px;top:10px;background:rgba(0,0,0,.55)!important;backdrop-filter:blur(8px)}
+.btn{height:50px;border-radius:16px;padding:0 20px;font-weight:600;font-size:16px}
+.btn.pri{background:var(--hop);color:#111;flex:1}
+.btn.ghost{background:rgba(255,255,255,.07)}
+.btn.del{background:rgba(255,122,89,.14);color:var(--coral)}
+.acts{display:flex;gap:8px;margin-top:22px}
+
+/* Detail */
+.score{display:flex;align-items:baseline;gap:8px;margin:6px 0 18px}
+.score .n{font:400 56px/1 var(--serif);color:var(--hop)}
+.score .s{color:var(--mute);font-size:14px}
+.list{border-top:1px solid var(--line)}
+.li{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
+.li .nm{flex:1;font-weight:500}
+.li .sz{color:var(--mute);font-size:13px}
+.li .pr{font-variant-numeric:tabular-nums;font-weight:600}
+.li .pl{color:var(--mute);font-size:12px;width:64px;text-align:right;font-variant-numeric:tabular-nums}
+.note{margin-top:16px;color:#cfccc4;font-style:italic;font-family:var(--serif);font-size:20px;line-height:1.3}
+.empty{color:var(--mute);padding:14px 0}
+.bli{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:10px 0}
+.thumb{width:52px;height:52px;border-radius:14px;background:rgba(255,255,255,.06) center/cover no-repeat;flex:none;display:grid;place-items:center}
+.thumb svg{width:22px;height:22px;stroke:#5c5f66;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.thumb.has svg{display:none}
+.bli .bb{flex:1;display:flex;align-items:center;gap:10px;text-align:left;padding:4px 0}
+.bli .t{flex:1}
+.bli .t b{display:block;font-weight:500}
+.bli .t small{color:var(--mute);font-size:13px;display:flex;gap:8px;align-items:center}
+.bli .pr{font-variant-numeric:tabular-nums;font-weight:600;text-align:right}
+.bli .pr small{display:block;color:var(--mute);font-size:11px;font-weight:400}
+.mini{display:inline-flex;gap:1px}
+.mini svg{width:12px;height:12px;fill:#4a4d54}
+.mini svg.on{fill:var(--hop)}
+.hero{position:relative;margin:0 0 14px;aspect-ratio:2/1;border-radius:18px;overflow:hidden;background:#1b1d22 center/cover no-repeat}
+.hero>svg{width:100%;height:100%;display:block}
+.hero.has{cursor:zoom-in}
+.hero.has>svg{display:none}
+.herocam{position:absolute;right:10px;bottom:10px;height:34px;padding:0 12px;border-radius:999px;background:rgba(0,0,0,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff;font-size:13px;display:flex;gap:6px;align-items:center}
+.herocam svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.osm{display:block;text-align:center;margin-top:14px;color:var(--mute);font-size:13px}
+#lightbox{position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.92);display:none;place-items:center;padding:calc(var(--safe-t) + 20px) 20px calc(var(--safe-b) + 20px)}
+#lightbox.on{display:grid}
+#lightbox img{max-width:100%;max-height:100%;border-radius:14px}
+
+/* Pub list */
+.pub{display:flex;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.pub .r{width:46px;height:46px;border-radius:14px;background:rgba(198,240,107,.12);color:var(--hop);display:grid;place-items:center;font:400 24px/1 var(--serif);flex:none}
+.pub .t{flex:1}
+.pub .t b{display:block;font-weight:500}
+.pub .t small{color:var(--mute);font-size:13px}
+.pub .c{font-variant-numeric:tabular-nums;font-size:14px;color:var(--foam);text-align:right}
+.pub .c small{display:block;color:var(--mute);font-size:11px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.tools .btn{height:42px;font-size:14px;font-weight:500;flex:1}
+
+#toast{position:fixed;z-index:800;left:50%;top:calc(var(--safe-t) + 74px);transform:translate(-50%,-10px);opacity:0;padding:10px 16px;border-radius:999px;font-size:14px;transition:.25s;pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#scrim{position:fixed;inset:0;z-index:550;background:rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .3s}
+#scrim.on{opacity:1;pointer-events:auto}
+</style>
+</head>
+<body>
+<div id="map" aria-label="Karte"></div>
+
+<header id="top" class="glass">
+  <div id="brand">Tre<b>s</b>en</div>
+  <input id="q" type="search" placeholder="Kneipe oder Bier suchen" autocomplete="off" enterkeyhint="search" aria-controls="results">
+</header>
+<div id="results" class="glass" role="listbox" aria-label="Suchergebnisse" hidden></div>
+
+<div id="fabs">
+  <button class="fab glass" id="bLocate" aria-label="Mein Standort"><svg viewBox="0 0 24 24"><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5"/></svg></button>
+  <button class="fab glass" id="bList" aria-label="Alle Kneipen"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span id="count" hidden></span></button>
+  <button class="fab main" id="bAdd" aria-label="Kneipe hier setzen"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+</div>
+
+<div id="hint" class="glass">Tipp auf eine Kneipe oder setz eine eigene</div>
+<div id="scrim"></div>
+
+<!-- Edit sheet -->
+<form id="edit" class="sheet glass" autocomplete="off">
+  <div class="grab"></div>
+  <div class="row"><h2 id="eTitle" class="sp">Neue Kneipe</h2><button type="button" class="x" data-close aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <p class="sub" id="eCoord"></p>
+  <label class="l" for="fName">Name</label>
+  <input class="in" id="fName" required placeholder="z. B. Zum Goldenen Hahn">
+  <label class="l">Bewertung</label>
+  <div class="stars" id="fStars"></div>
+  <label class="l" for="fNote">Notiz</label>
+  <textarea class="in" id="fNote" placeholder="Kicker, Hund erlaubt, Wirt grummelig …"></textarea>
+  <button type="button" class="btn ghost" id="fPhotoDel" style="width:100%;margin-top:14px;height:42px;font-size:14px;font-weight:500" hidden>Kneipenfoto entfernen</button>
+  <div class="acts">
+    <button type="button" class="btn del" id="fDel" hidden>Löschen</button>
+    <button type="submit" class="btn pri">Speichern</button>
+  </div>
+</form>
+
+<!-- Beer sheet -->
+<form id="beer" class="sheet glass" autocomplete="off">
+  <div class="grab"></div>
+  <div class="row"><h2 id="bTitle" class="sp">Neues Bier</h2><button type="button" class="x" id="bBack" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <p class="sub" id="bPub"></p>
+  <div class="phwrap">
+    <button type="button" class="photo" id="bPhoto" aria-label="Foto aufnehmen oder auswählen"><span class="lbl"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Foto hinzufügen</span></button>
+    <button type="button" class="x phdel" id="bPhotoDel" aria-label="Foto entfernen" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <input type="file" id="bFile" accept="image/*" hidden>
+  </div>
+  <label class="l" for="bName">Sorte</label>
+  <input class="in" id="bName" required placeholder="z. B. Pils vom Fass">
+  <div class="grid2">
+    <div><label class="l" for="bSize">Größe (Liter)</label><select class="in" id="bSize"></select></div>
+    <div><label class="l" for="bPrice">Preis (€)</label><input class="in" id="bPrice" inputmode="decimal" placeholder="4,20"></div>
+  </div>
+  <label class="l">Bewertung</label>
+  <div class="stars" id="bStars"></div>
+  <div class="acts">
+    <button type="button" class="btn del" id="bDel" hidden>Löschen</button>
+    <button type="submit" class="btn pri">Speichern</button>
+  </div>
+</form>
+
+<!-- Detail sheet -->
+<section id="detail" class="sheet glass" aria-live="polite"></section>
+<input type="file" id="pFile" accept="image/*" hidden>
+
+<!-- List sheet -->
+<section id="all" class="sheet glass">
+  <div class="grab"></div>
+  <div class="row"><h2 class="sp">Deine Tresen</h2><button class="x" data-close aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <p class="sub" id="aSub"></p>
+  <div id="aList"></div>
+  <div class="tools">
+    <button class="btn ghost" id="bExport">Exportieren</button>
+    <button class="btn ghost" id="bImport">Importieren</button>
+    <input type="file" id="fileIn" accept="application/json,.json" hidden>
+  </div>
+</section>
+
+<div id="toast" class="glass"></div>
+<div id="lightbox" role="dialog" aria-label="Foto"><img alt=""></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js"></script>
+<script>
+{
+const KEY='tresen.pubs.v1';
+const SIZES=['0,2','0,25','0,3','0,33','0,4','0,5','1,0'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur=n=>isFinite(n)?n.toLocaleString('de-DE',{style:'currency',currency:'EUR'}):'–';
+const num=s=>parseFloat(String(s).replace(',','.'));
+const perHalf=b=>{const p=num(b.price),l=num(b.size);return p>0&&l>0?p/l*0.5:NaN};
+const STAR='<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>';
+const starSvg=`<svg viewBox="0 0 24 24">${STAR}</svg>`;
+const miniStars=n=>n?`<span class="mini" aria-label="${n} von 5 Sternen">${[1,2,3,4,5].map(i=>`<svg viewBox="0 0 24 24" class="${i<=n?'on':''}">${STAR}</svg>`).join('')}</span>`:'';
+const camSvg='<svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+/* Sterne-Auswahl: nochmal auf denselben Stern tippen setzt auf 0 zurück */
+function stars(el,val,onSet){
+  el.innerHTML=[1,2,3,4,5].map(i=>`<button type="button" data-r="${i}" class="${i<=val?'on':''}" aria-label="${i} Sterne">${starSvg}</button>`).join('');
+  el.onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;const r=+b.dataset.r,n=val===r?0:r;onSet(n);stars(el,n,onSet)};
+}
+
+/* Fotos: verkleinert als JPEG in IndexedDB (localStorage wäre zu klein) */
+const idb=new Promise((res,rej)=>{const r=indexedDB.open('tresen',1);r.onupgradeneeded=()=>r.result.createObjectStore('photos');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const ptx=async(mode,fn)=>{const d=await idb;return new Promise((res,rej)=>{const t=d.transaction('photos',mode);const q=fn(t.objectStore('photos'));t.oncomplete=()=>res(q.result);t.onerror=()=>rej(t.error)})};
+const photoPut=(id,blob)=>ptx('readwrite',s=>s.put(blob,id));
+const photoGet=id=>ptx('readonly',s=>s.get(id));
+const urls=new Map();
+const photoDel=id=>{if(!id)return;const u=urls.get(id);if(u){URL.revokeObjectURL(u);urls.delete(id)}return ptx('readwrite',s=>s.delete(id)).catch(()=>{})};
+async function photoUrl(id){
+  if(!id)return null;if(urls.has(id))return urls.get(id);
+  const b=await photoGet(id).catch(()=>null);if(!b)return null;
+  const u=URL.createObjectURL(b);urls.set(id,u);return u;
+}
+async function shrink(file,max=1280){
+  const u=URL.createObjectURL(file),img=new Image();
+  try{
+    img.src=u;await img.decode();
+    const k=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
+    const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    return await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(),'image/jpeg',.82));
+  }finally{URL.revokeObjectURL(u)}
+}
+const toDataUrl=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
+function armDelete(btn,label,action){
+  let armed=false;
+  btn.onclick=()=>{
+    if(!armed){armed=true;btn.textContent='Wirklich?';setTimeout(()=>{armed=false;btn.textContent=label},2500);return}
+    armed=false;btn.textContent=label;action();
+  };
+}
+const xSvg='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+let pubs=[];
+try{pubs=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+pubs.forEach(p=>{p.beers=p.beers||[];p.beers.forEach(b=>{if(!b.id)b.id=uid()})});
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(pubs))}catch(e){toast('Speichern im Browser nicht möglich')}};
+
+/* Map */
+const START=[52.6226,10.0805];
+const map=L.map('map',{zoomControl:false,attributionControl:true,tap:true,maxZoom:19}).setView(START,14);
+
+/* Kartenstil: Farben angelehnt an Apple Karten (dunkel). Keine Hausnummern,
+   keine Geschäfte/Restaurants – als Orte nur Kneipen, Bars und Biergärten. */
+const C={
+  land:'#232325', urban:'#29292c', park:'#1f3a2b', wood:'#1c3326', water:'#1b2c45',
+  building:'#313135', buildingLine:'#3a3a3f',
+  road:'#3b3b40', roadMid:'#4b4b51', roadMain:'#5e5e64', highway:'#a07a3a', highwayCase:'#6b5226',
+  rail:'#46464c', label:'#e6e6ea', labelMute:'#9c9ca3', labelWater:'#6f93c4', halo:'#1c1c1e',
+  pub:'#ff9f0a'
+};
+const NAME=['coalesce',['get','name_de'],['get','name']];
+const FONT=['Noto Sans Regular'], FONTB=['Noto Sans Bold'];
+const w=(a,b)=>['interpolate',['exponential',1.6],['zoom'],12,a,18,b];
+const cls=v=>['in',['get','class'],['literal',v]];
+const mapStyle={
+  version:8,
+  glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+  sources:{omt:{type:'vector',url:'https://tiles.openfreemap.org/planet'}},
+  layers:[
+    {id:'bg',type:'background',paint:{'background-color':C.land}},
+    {id:'urban',type:'fill',source:'omt','source-layer':'landuse',filter:cls(['residential','commercial','retail','industrial','suburb','neighbourhood']),paint:{'fill-color':C.urban}},
+    {id:'wood',type:'fill',source:'omt','source-layer':'landcover',filter:cls(['wood','forest']),paint:{'fill-color':C.wood}},
+    {id:'green',type:'fill',source:'omt','source-layer':'landcover',filter:cls(['grass','farmland','wetland']),paint:{'fill-color':C.park,'fill-opacity':.55}},
+    {id:'park',type:'fill',source:'omt','source-layer':'park',paint:{'fill-color':C.park}},
+    {id:'landuse-green',type:'fill',source:'omt','source-layer':'landuse',filter:cls(['cemetery','pitch','playground','stadium']),paint:{'fill-color':C.park,'fill-opacity':.7}},
+    {id:'water',type:'fill',source:'omt','source-layer':'water',paint:{'fill-color':C.water}},
+    {id:'waterway',type:'line',source:'omt','source-layer':'waterway',paint:{'line-color':C.water,'line-width':w(1,6)}},
+    {id:'building',type:'fill',source:'omt','source-layer':'building',minzoom:15,paint:{'fill-color':C.building,'fill-outline-color':C.buildingLine,'fill-opacity':['interpolate',['linear'],['zoom'],15,0,16,1]}},
+    {id:'path',type:'line',source:'omt','source-layer':'transportation',minzoom:15,filter:cls(['path','track']),paint:{'line-color':C.road,'line-width':1,'line-dasharray':[2,2]}},
+    {id:'rail',type:'line',source:'omt','source-layer':'transportation',filter:cls(['rail','transit']),paint:{'line-color':C.rail,'line-width':w(1,3)}},
+    {id:'road-minor',type:'line',source:'omt','source-layer':'transportation',filter:cls(['minor','service']),layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':C.road,'line-width':w(.5,12)}},
+    {id:'road-mid',type:'line',source:'omt','source-layer':'transportation',filter:cls(['secondary','tertiary']),layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':C.roadMid,'line-width':w(1.2,18)}},
+    {id:'road-main',type:'line',source:'omt','source-layer':'transportation',filter:cls(['primary','trunk']),layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':C.roadMain,'line-width':w(1.8,22)}},
+    {id:'highway-case',type:'line',source:'omt','source-layer':'transportation',filter:cls(['motorway']),layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':C.highwayCase,'line-width':w(3,28)}},
+    {id:'highway',type:'line',source:'omt','source-layer':'transportation',filter:cls(['motorway']),layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':C.highway,'line-width':w(2,24)}},
+    {id:'water-name',type:'symbol',source:'omt','source-layer':'water_name',layout:{'text-field':NAME,'text-font':['Noto Sans Italic'],'text-size':13},paint:{'text-color':C.labelWater,'text-halo-color':C.halo,'text-halo-width':1}},
+    {id:'waterway-name',type:'symbol',source:'omt','source-layer':'waterway',minzoom:13,layout:{'symbol-placement':'line','text-field':NAME,'text-font':['Noto Sans Italic'],'text-size':12},paint:{'text-color':C.labelWater,'text-halo-color':C.halo,'text-halo-width':1}},
+    {id:'road-name',type:'symbol',source:'omt','source-layer':'transportation_name',minzoom:14,filter:['!',cls(['motorway','rail','transit','path','track','service'])],layout:{'symbol-placement':'line','text-field':NAME,'text-font':FONT,'text-size':['interpolate',['linear'],['zoom'],14,10,18,13]},paint:{'text-color':C.labelMute,'text-halo-color':C.halo,'text-halo-width':1.2}},
+    {id:'place-small',type:'symbol',source:'omt','source-layer':'place',filter:cls(['suburb','quarter','neighbourhood','hamlet','village']),layout:{'text-field':NAME,'text-font':FONT,'text-size':13,'text-transform':'uppercase','text-letter-spacing':.08},paint:{'text-color':C.labelMute,'text-halo-color':C.halo,'text-halo-width':1.2}},
+    {id:'place-town',type:'symbol',source:'omt','source-layer':'place',filter:cls(['city','town']),layout:{'text-field':NAME,'text-font':FONTB,'text-size':['interpolate',['linear'],['zoom'],8,13,14,18]},paint:{'text-color':C.label,'text-halo-color':C.halo,'text-halo-width':1.5}},
+    {id:'pub-dot',type:'circle',source:'omt','source-layer':'poi',minzoom:13,filter:cls(['bar','beer']),paint:{'circle-color':C.pub,'circle-radius':['interpolate',['linear'],['zoom'],14,3,18,6],'circle-stroke-color':C.halo,'circle-stroke-width':1.5}},
+    {id:'pub-name',type:'symbol',source:'omt','source-layer':'poi',minzoom:15,filter:cls(['bar','beer']),layout:{'text-field':NAME,'text-font':FONTB,'text-size':12,'text-anchor':'top','text-offset':[0,.7],'text-optional':true},paint:{'text-color':C.pub,'text-halo-color':C.halo,'text-halo-width':1.2}}
+  ]
+};
+const gl=L.maplibreGL({style:mapStyle,
+  attribution:'© <a href="https://openfreemap.org">OpenFreeMap</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+}).addTo(map);
+map.attributionControl.setPrefix(false);
+
+/* Kneipen aus der Karte (OpenStreetMap) */
+const KIND={pub:'Kneipe',bar:'Bar',biergarten:'Biergarten',beer:'Biergarten'};
+const PUBF=['in',['get','class'],['literal',['bar','beer']]];
+function toOsm(f){
+  const [lng,lat]=f.geometry.coordinates,pr=f.properties;
+  return {lat,lng,name:pr.name_de||pr.name||'Ohne Namen',kind:KIND[pr.subclass]||KIND[pr.class]||'Kneipe'};
+}
+function osmPubAt(e){
+  const m=gl.getMaplibreMap();if(!m||!m.getLayer('pub-dot'))return null;
+  const pt=m.project([e.latlng.lng,e.latlng.lat]); /* Pixel im GL-Canvas (der ist größer als der Bildschirm) */
+  const f=m.queryRenderedFeatures([[pt.x-22,pt.y-22],[pt.x+22,pt.y+22]],{layers:['pub-dot','pub-name']})[0];
+  return f&&f.geometry.type==='Point'?toOsm(f):null;
+}
+const knownAt=o=>pubs.find(p=>map.distance([p.lat,p.lng],[o.lat,o.lng])<30);
+
+const layer=L.layerGroup().addTo(map);
+let draft=null, draftKind='', selId=null, hl=null, cur=null, meLL=null, meMarker=null, meCircle=null;
+
+const pinIcon=(p,sel)=>L.divIcon({className:'',iconSize:[40,48],iconAnchor:[20,46],
+  html:`<div class="pin ${sel?'sel':p.rating>=4?'top':p.rating&&p.rating<=2?'low':''}"><div class="b"></div><span>${p.rating||'·'}</span></div>`});
+
+function renderPins(){
+  layer.clearLayers();
+  const q=$('q').value.trim().toLowerCase();
+  for(const p of pubs){
+    if(q&&!match(p,q))continue;
+    L.marker([p.lat,p.lng],{icon:pinIcon(p,p.id===selId),riseOnHover:true})
+      .on('click',e=>{L.DomEvent.stopPropagation(e);hideResults();showDetail(p.id)}).addTo(layer);
+  }
+  const extra=draft||hl;
+  if(extra)L.marker(extra,{icon:pinIcon({rating:0},true),interactive:false}).addTo(layer);
+  const c=$('count');c.hidden=!pubs.length;c.textContent=pubs.length;
+  $('hint').style.opacity=pubs.length?0:1;
+}
+const match=(p,q)=>p.name.toLowerCase().includes(q)||(p.beers||[]).some(b=>b.name.toLowerCase().includes(q));
+
+const fmtDist=d=>d<1000?`${Math.max(10,Math.round(d/10)*10)} m`:`${(d/1000).toFixed(1).replace('.',',')} km`;
+const distTo=p=>meLL?map.distance(meLL,[p.lat,p.lng]):null;
+
+map.on('click',e=>{
+  hideResults();
+  if(modalOpen()){closeAll();return}
+  const o=osmPubAt(e);
+  if(o){const k=knownAt(o);if(k)showDetail(k.id);else showOsm(o);return}
+  if($('detail').classList.contains('open')){closeAll();return}
+  openEdit(null,[e.latlng.lat,e.latlng.lng]);
+});
+
+/* Sheets: Infokarte (detail) ohne Abdunkeln – die Karte bleibt bedienbar */
+const sheets=['edit','beer','detail','all'];
+const modalOpen=()=>['edit','beer','all'].some(s=>$(s).classList.contains('open'));
+function open(id){sheets.forEach(s=>$(s).classList.toggle('open',s===id));$('scrim').classList.toggle('on',id!=='detail')}
+function closeAll(){sheets.forEach(s=>$(s).classList.remove('open'));$('scrim').classList.remove('on');draft=null;hl=null;selId=null;cur=null;renderPins()}
+$('scrim').onclick=closeAll;
+document.addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeAll()});
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape')return;
+  if($('lightbox').classList.contains('on'))$('lightbox').classList.remove('on');
+  else if(!$('results').hidden)hideResults();
+  else closeAll();
+});
+$('lightbox').onclick=()=>$('lightbox').classList.remove('on');
+const showPhoto=u=>{$('lightbox').querySelector('img').src=u;$('lightbox').classList.add('on')};
+
+/* Karte so verschieben, dass die Kneipe über der Infokarte sichtbar ist */
+function focusOn(ll,zoom){
+  const z=zoom||map.getZoom(), h=Math.min($('detail').offsetHeight||0,innerHeight*.6);
+  const c=map.unproject(map.project(ll,z).add([0,h/2]),z);
+  if(z!==map.getZoom())map.flyTo(c,z,{duration:.8});else map.panTo(c,{animate:true});
+}
+
+/* Eine OSM-Kneipe in die eigenen Tresen übernehmen */
+function materialize(o){
+  const k=knownAt(o);if(k)return k.id;
+  const id=uid();
+  pubs.push({id,lat:o.lat,lng:o.lng,name:o.name,kind:o.kind,rating:0,note:'',beers:[],created:Date.now(),updated:Date.now()});
+  persist();return id;
+}
+
+/* Edit */
+let editId=null, rating=0;
+const drawStars=()=>stars($('fStars'),rating,r=>rating=r);
+
+function openEdit(id,latlng,name='',kind=''){
+  const p=id?pubs.find(x=>x.id===id):null;
+  editId=id; draft=p?null:latlng; draftKind=kind; selId=id; hl=null;
+  const ll=p?[p.lat,p.lng]:latlng;
+  $('eTitle').textContent=p?'Bearbeiten':'Neue Kneipe';
+  $('eCoord').textContent=`${ll[0].toFixed(5)}, ${ll[1].toFixed(5)}`;
+  $('fName').value=p?.name||name;
+  $('fNote').value=p?.note||'';
+  rating=p?.rating||0;drawStars();
+  $('fDel').hidden=!p;
+  $('fPhotoDel').hidden=!p?.photo;
+  renderPins();open('edit');
+  if(!p&&!name)setTimeout(()=>$('fName').focus(),350);
+}
+
+$('edit').onsubmit=e=>{
+  e.preventDefault();
+  const name=$('fName').value.trim();if(!name){$('fName').focus();return}
+  const data={name,rating,note:$('fNote').value.trim(),updated:Date.now()};
+  let id=editId;
+  if(id){Object.assign(pubs.find(x=>x.id===id),data)}
+  else{id=uid();pubs.push({id,lat:draft[0],lng:draft[1],kind:draftKind,created:Date.now(),beers:[],...data})}
+  persist();draft=null;toast('Gespeichert');showDetail(id);
+};
+$('fPhotoDel').onclick=()=>{
+  const p=pubs.find(x=>x.id===editId);if(!p?.photo)return;
+  photoDel(p.photo);p.photo=null;persist();$('fPhotoDel').hidden=true;toast('Kneipenfoto entfernt');
+};
+
+armDelete($('fDel'),'Löschen',()=>{
+  const p=pubs.find(x=>x.id===editId);
+  if(p){photoDel(p.photo);(p.beers||[]).forEach(b=>photoDel(b.photo))}
+  pubs=pubs.filter(x=>x.id!==editId);persist();closeAll();toast('Gelöscht');
+});
+
+/* Bier */
+let bPubId=null,bPending=null,bId=null,bRating=0,bNewBlob=null,bRemove=false;
+function setPhoto(u){const el=$('bPhoto');el.style.backgroundImage=u?`url("${u}")`:'';el.classList.toggle('has',!!u);$('bPhotoDel').hidden=!u}
+/* pending: OSM-Kneipe, die erst beim Speichern des Biers angelegt wird */
+function openBeer(pubId,beerId,pending){
+  const p=pending||pubs.find(x=>x.id===pubId);if(!p)return;
+  const b=beerId?p.beers.find(x=>x.id===beerId):null;
+  bPubId=pending?null:pubId;bPending=pending||null;bId=beerId||null;bRating=b?.rating||0;bNewBlob=null;bRemove=false;
+  $('bTitle').textContent=b?'Bier bearbeiten':'Neues Bier';
+  $('bPub').textContent=p.name;
+  $('bName').value=b?.name||'';
+  $('bSize').innerHTML=SIZES.map(s=>`<option ${s===(b?.size||'0,5')?'selected':''}>${s}</option>`).join('');
+  $('bPrice').value=b?.price||'';
+  stars($('bStars'),bRating,r=>bRating=r);
+  $('bDel').hidden=!b;
+  setPhoto(null);
+  if(b?.photo)photoUrl(b.photo).then(u=>{if(bId===b.id&&!bNewBlob&&!bRemove)setPhoto(u)});
+  open('beer');
+}
+$('bPhoto').onclick=()=>$('bFile').click();
+$('bFile').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{bNewBlob=await shrink(f);bRemove=false;setPhoto(URL.createObjectURL(bNewBlob))}
+  catch(_){toast('Bild konnte nicht gelesen werden')}
+};
+$('bPhotoDel').onclick=()=>{bNewBlob=null;bRemove=true;setPhoto(null)};
+$('bBack').onclick=()=>bPending?showOsm(bPending):showDetail(bPubId);
+$('beer').onsubmit=async e=>{
+  e.preventDefault();
+  const name=$('bName').value.trim();if(!name){$('bName').focus();return}
+  if(bPending){bPubId=materialize(bPending);bPending=null}
+  const p=pubs.find(x=>x.id===bPubId);if(!p)return;
+  let b=bId?p.beers.find(x=>x.id===bId):null;
+  if(!b){b={id:uid()};p.beers.push(b)}
+  Object.assign(b,{name,size:$('bSize').value,price:$('bPrice').value.trim().replace('.',','),rating:bRating});
+  try{
+    if(bNewBlob){const pid=uid();await photoPut(pid,bNewBlob);photoDel(b.photo);b.photo=pid}
+    else if(bRemove&&b.photo){photoDel(b.photo);b.photo=null}
+  }catch(_){toast('Foto konnte nicht gespeichert werden')}
+  p.updated=Date.now();persist();toast('Bier gespeichert');showDetail(p.id);
+};
+armDelete($('bDel'),'Löschen',()=>{
+  const p=pubs.find(x=>x.id===bPubId);if(!p)return;
+  const b=p.beers.find(x=>x.id===bId);if(b)photoDel(b.photo);
+  p.beers=p.beers.filter(x=>x.id!==bId);persist();toast('Bier gelöscht');showDetail(p.id);
+});
+
+/* Schematisches Platzhalterbild: kleine Kneipenfassade, Farben je nach Name */
+function pubArt(name){
+  let h=7;for(const ch of name)h=(h*31+ch.charCodeAt(0))>>>0;
+  const walls=['#5a3f33','#3d4a5c','#4b3d55','#36503f','#5c4a2e','#4a4f57'];
+  const accents=['#c6f06b','#ff7a59','#e8c35a','#7fb8ff','#e98bb0','#9be3c9'];
+  const wall=walls[h%walls.length], acc=accents[(h>>4)%accents.length];
+  const lit=i=>(h>>(8+i))&1?'.85':'.22';
+  const ini=esc((name.match(/[A-Za-zÄÖÜäöü0-9]/)||['T'])[0].toUpperCase());
+  const stripes=[...Array(8)].map((_,i)=>`<rect x="${78+i*30.5}" y="100" width="30.5" height="16" fill="${i%2?acc:'#f3efe6'}" opacity=".9"/>`).join('');
+  let r=h||1;const rnd=()=>(r=(r*1103515245+12345)>>>0)/4294967296;
+  const stars=[...Array(16)].map((_,i)=>`<circle cx="${(rnd()*400).toFixed(1)}" cy="${(rnd()*34+3).toFixed(1)}" r="${i%3?.8:1.3}" fill="#fff" opacity="${i%2?.35:.6}"/>`).join('');
+  return `<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14161c"/><stop offset="1" stop-color="#232530"/></linearGradient></defs>
+    <rect width="400" height="200" fill="url(#sky)"/>${stars}
+    <ellipse cx="200" cy="184" rx="190" ry="26" fill="#ffb347" opacity=".10"/>
+    <rect x="70" y="40" width="260" height="140" fill="${wall}"/>
+    <rect x="62" y="32" width="276" height="10" fill="#000" opacity=".35"/>
+    ${[100,182,264].map((x,i)=>`<rect x="${x}" y="54" width="36" height="30" rx="2" fill="#ffd27a" opacity="${lit(i)}"/><path d="M${x+18} 54v30M${x} 69h36" stroke="${wall}" stroke-width="2"/>`).join('')}
+    ${stripes}
+    <path d="M78 116 ${[...Array(8)].map((_,i)=>`q15.25 10 30.5 0`).join(' ')}" fill="${acc}" opacity=".9"/>
+    <rect x="94" y="128" width="72" height="44" rx="2" fill="#ffb347" opacity=".6"/><path d="M130 128v44" stroke="${wall}" stroke-width="3"/>
+    <rect x="234" y="128" width="72" height="44" rx="2" fill="#ffb347" opacity=".6"/><path d="M270 128v44" stroke="${wall}" stroke-width="3"/>
+    <rect x="182" y="124" width="36" height="56" rx="2" fill="#24170f"/><rect x="188" y="130" width="24" height="18" fill="#ffd27a" opacity=".7"/><circle cx="211" cy="156" r="2" fill="#e8c35a"/>
+    <rect x="0" y="180" width="400" height="20" fill="#101114"/>
+    <path d="M330 70h32M352 70v6" stroke="#2a2a2e" stroke-width="3"/>
+    <circle cx="352" cy="96" r="20" fill="${acc}"/><text x="352" y="104" text-anchor="middle" font-family="Georgia,serif" font-size="22" fill="#121418">${ini}</text>
+  </svg>`;
+}
+
+/* Infokarte: eigene Kneipe (saved) oder Kneipe aus der Karte (OSM) */
+function renderInfo(p,saved){
+  const beers=[...(p.beers||[])].sort((a,b)=>(b.rating||0)-(a.rating||0)||(perHalf(a)||99)-(perHalf(b)||99));
+  const cheap=beers.find(b=>perHalf(b)>0);
+  const d=distTo(p);
+  const meta=[p.kind,d!=null?fmtDist(d)+' entfernt':''].filter(Boolean).join(' · ');
+  $('detail').innerHTML=`<div class="grab"></div>
+    <div class="hero" id="dHero">${pubArt(p.name)}
+      <button class="herocam" id="dCam" aria-label="Foto der Kneipe aufnehmen oder auswählen">${camSvg}<span>${p.photo?'Foto ändern':'Foto'}</span></button></div>
+    <div class="row"><h2 class="sp">${esc(p.name)}</h2><button class="x" data-close aria-label="Schließen">${xSvg}</button></div>
+    ${meta?`<p class="sub" style="margin-bottom:6px">${esc(meta)}</p>`:''}
+    ${saved?`<div class="score"><span class="n">${p.rating?p.rating+',0':'–'}</span><span class="s">${p.rating?'von 5':'noch nicht bewertet'}${cheap?` · Halbe ab ${eur(perHalf(cheap))}`:''}</span></div>`
+      :`<p class="sub">Noch nicht in deinen Tresen.</p>`}
+    <div class="list">${beers.length?beers.map(b=>`<div class="bli">
+      <button class="thumb" data-pt="${esc(b.photo||'')}" aria-label="${b.photo?'Foto ansehen':'Kein Foto'}" ${b.photo?'':'disabled'}>${camSvg}</button>
+      <button class="bb" data-beer="${esc(b.id)}"><span class="t"><b>${esc(b.name)}</b><small>${esc(b.size)} l ${miniStars(b.rating)}</small></span>
+      <span class="pr">${eur(num(b.price))}<small>${perHalf(b)>0?eur(perHalf(b))+' / ½':''}</small></span></button></div>`).join(''):'<div class="empty">Noch keine Biere eingetragen.</div>'}</div>
+    ${p.note?`<p class="note">„${esc(p.note)}“</p>`:''}
+    <div class="acts"><button class="btn ghost" id="dEdit">${saved?'Bearbeiten':'Bewerten'}</button><button class="btn pri" id="dBeer">+ Bier</button></div>
+    <a class="osm" href="https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lng}#map=19/${p.lat}/${p.lng}" target="_blank" rel="noopener">In OpenStreetMap öffnen</a>`;
+  if(saved){
+    $('dEdit').onclick=()=>openEdit(p.id);
+    $('dBeer').onclick=()=>openBeer(p.id);
+    $('detail').querySelectorAll('[data-beer]').forEach(el=>el.onclick=()=>openBeer(p.id,el.dataset.beer));
+  }else{
+    $('dEdit').onclick=()=>openEdit(null,[p.lat,p.lng],p.name,p.kind);
+    $('dBeer').onclick=()=>openBeer(null,null,{...p,beers:[]});
+  }
+  $('dCam').onclick=e=>{e.stopPropagation();$('pFile').click()};
+  if(p.photo)photoUrl(p.photo).then(u=>{if(!u)return;const h=$('dHero');if(!h)return;h.style.backgroundImage=`url("${u}")`;h.classList.add('has');h.onclick=()=>showPhoto(u)});
+  $('detail').querySelectorAll('[data-pt]').forEach(el=>{
+    if(!el.dataset.pt)return;
+    photoUrl(el.dataset.pt).then(u=>{if(!u)return;el.style.backgroundImage=`url("${u}")`;el.classList.add('has');el.onclick=()=>showPhoto(u)});
+  });
+  $('detail').scrollTop=0;
+  open('detail');
+}
+function showDetail(id,zoom){
+  const p=pubs.find(x=>x.id===id);if(!p)return;
+  cur={id};selId=id;draft=null;hl=null;renderPins();
+  renderInfo(p,true);focusOn([p.lat,p.lng],zoom);
+}
+function showOsm(o,zoom){
+  cur={osm:o};selId=null;draft=null;hl=[o.lat,o.lng];renderPins();
+  renderInfo(o,false);focusOn([o.lat,o.lng],zoom);
+}
+/* Kneipenfoto: bei einer OSM-Kneipe wird sie dabei gespeichert */
+$('pFile').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f||!cur)return;
+  try{
+    const blob=await shrink(f);
+    const id=cur.id||materialize(cur.osm);const p=pubs.find(x=>x.id===id);
+    const pid=uid();await photoPut(pid,blob);photoDel(p.photo);p.photo=pid;p.updated=Date.now();
+    persist();toast('Kneipenfoto gespeichert');showDetail(id);
+  }catch(_){toast('Bild konnte nicht gespeichert werden')}
+};
+
+/* List */
+function showList(){
+  const q=$('q').value.trim().toLowerCase();
+  const list=pubs.filter(p=>!q||match(p,q)).sort((a,b)=>(b.rating||0)-(a.rating||0)||a.name.localeCompare(b.name));
+  $('aSub').textContent=pubs.length?`${list.length} von ${pubs.length} Kneipen${q?` für „${$('q').value.trim()}“`:''}`:'Noch leer. Tipp auf eine Kneipe in der Karte.';
+  $('aList').innerHTML=list.map(p=>{
+    const c=(p.beers||[]).map(perHalf).filter(x=>x>0).sort((a,b)=>a-b)[0];
+    return `<button class="pub" data-id="${esc(p.id)}"><span class="r">${p.rating||'–'}</span><span class="t"><b>${esc(p.name)}</b><small>${(p.beers||[]).map(b=>esc(b.name)).join(' · ')||'keine Biere'}</small></span><span class="c">${c?eur(c):''}<small>${c?'pro Halbe':''}</small></span></button>`;
+  }).join('');
+  open('all');
+}
+$('aList').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;showDetail(b.dataset.id,17)};
+$('bList').onclick=()=>{hideResults();showList()};
+
+/* Suche: eigene Kneipen (Name oder Bier) + Kneipen aus der Karte (Name) */
+let results=[];
+function osmSearch(q){
+  const m=gl.getMaplibreMap();if(!m||!m.getSource('omt'))return [];
+  const ref=meLL||[map.getCenter().lat,map.getCenter().lng], seen=new Set(), out=[];
+  for(const f of m.querySourceFeatures('omt',{sourceLayer:'poi',filter:PUBF})){
+    if(f.geometry.type!=='Point')continue;
+    const o=toOsm(f);if(!o.name.toLowerCase().includes(q))continue;
+    const key=o.name+'|'+o.lat.toFixed(4)+'|'+o.lng.toFixed(4);if(seen.has(key))continue;seen.add(key);
+    if(knownAt(o))continue;
+    o.d=map.distance(ref,[o.lat,o.lng]);out.push(o);
+  }
+  return out.sort((a,b)=>a.d-b.d).slice(0,8);
+}
+function hideResults(){$('results').hidden=true}
+function search(){
+  const raw=$('q').value.trim(),q=raw.toLowerCase();
+  renderPins();if($('all').classList.contains('open'))showList();
+  if(!q){hideResults();return}
+  const own=pubs.filter(p=>match(p,q)).map(p=>{
+    const hit=(p.beers||[]).filter(b=>b.name.toLowerCase().includes(q)).map(b=>b.name);
+    const d=distTo(p);
+    return {own:p,title:p.name,sub:hit.length?`🍺 ${hit.join(', ')}`:[p.kind||'Deine Kneipe',d!=null?fmtDist(d):''].filter(Boolean).join(' · ')};
+  });
+  const osm=osmSearch(q).map(o=>({osm:o,title:o.name,sub:`${o.kind} · ${fmtDist(o.d)}`}));
+  results=[...own,...osm];
+  $('results').innerHTML=results.length?results.map((r,i)=>`<button class="res" data-i="${i}"><span class="dot ${r.own?'own':''}"></span><span class="t"><b>${esc(r.title)}</b><small>${esc(r.sub)}</small></span></button>`).join('')
+    :`<div class="res none">Nichts gefunden – in der Nähe gibt es keine Kneipe und keines deiner Biere mit „${esc(raw)}“.</div>`;
+  $('results').hidden=false;
+}
+function pick(r){
+  if(!r)return;hideResults();$('q').blur();
+  if(r.own)showDetail(r.own.id,17);else showOsm(r.osm,17);
+}
+$('results').onclick=e=>{const b=e.target.closest('[data-i]');if(b)pick(results[+b.dataset.i])};
+$('q').addEventListener('input',search);
+$('q').addEventListener('focus',()=>{if($('q').value.trim())search()});
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();pick(results[0])}});
+
+/* Add at center */
+$('bAdd').onclick=()=>{hideResults();const c=map.getCenter();openEdit(null,[c.lat,c.lng])};
+
+/* Standort: beim Start 1 km rund um dich, per Knopf nah heranzoomen */
+function setMe(ll){
+  meLL=ll;
+  if(meMarker)meMarker.setLatLng(ll);else meMarker=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[18,18]}),interactive:false,zIndexOffset:-100}).addTo(map);
+  if(meCircle)meCircle.setLatLng(ll);else meCircle=L.circle(ll,{radius:1000,color:'#3d8bff',weight:1,opacity:.4,dashArray:'4 6',fillColor:'#3d8bff',fillOpacity:.04,interactive:false}).addTo(map);
+}
+function locate(onOk,onFail){
+  if(!navigator.geolocation){onFail&&onFail();return}
+  navigator.geolocation.getCurrentPosition(pos=>{const ll=[pos.coords.latitude,pos.coords.longitude];setMe(ll);onOk(ll)},
+    ()=>onFail&&onFail(),{enableHighAccuracy:true,timeout:10000,maximumAge:60000});
+}
+const fitRadius=ll=>map.fitBounds(L.latLng(ll).toBounds(2000),{animate:false});
+$('bLocate').onclick=()=>locate(ll=>map.flyTo(ll,17,{duration:.8}),()=>toast('Standort wurde nicht freigegeben'));
+
+/* Export / Import */
+$('bExport').onclick=async()=>{
+  const photos={};
+  const ids=pubs.flatMap(p=>[p.photo,...(p.beers||[]).map(b=>b.photo)]).filter(Boolean);
+  for(const id of ids){const bl=await photoGet(id).catch(()=>null);if(bl)photos[id]=await toDataUrl(bl)}
+  const json=JSON.stringify({app:'tresen',v:2,pubs,photos});
+  try{
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));
+    a.download=`tresen-${new Date().toLocaleDateString('sv')}.json`;a.click();toast('Export erstellt');
+  }catch(e){try{await navigator.clipboard.writeText(json);toast('In die Zwischenablage kopiert')}catch(_){toast('Export nicht möglich')}}
+};
+$('bImport').onclick=()=>$('fileIn').click();
+$('fileIn').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{
+    const d=JSON.parse(await f.text());const inc=(d.pubs||d).filter(p=>p&&p.id&&isFinite(p.lat)&&isFinite(p.lng)&&p.name);
+    const ids=new Set(pubs.map(p=>p.id));let n=0;
+    for(const p of inc){if(!ids.has(p.id)){p.beers=p.beers||[];p.beers.forEach(b=>{if(!b.id)b.id=uid()});pubs.push(p);n++}}
+    for(const [pid,url] of Object.entries(d.photos||{})){try{await photoPut(pid,await (await fetch(url)).blob())}catch(_){}}
+    persist();renderPins();showList();toast(`${n} Kneipen importiert`);
+  }catch(_){toast('Datei konnte nicht gelesen werden')}
+  e.target.value='';
+};
+
+/* Toast */
+let tt;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),1800)}
+
+/* Start: erst eigene Kneipen (oder Celle), sobald der Standort da ist 1 km drumherum */
+if(pubs.length)map.fitBounds(L.latLngBounds(pubs.map(p=>[p.lat,p.lng])).pad(.3),{maxZoom:16});
+renderPins();
+locate(ll=>{if(!anyOpen())fitRadius(ll)});
+function anyOpen(){return sheets.some(s=>$(s).classList.contains('open'))}
+
+/* PWA */
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
