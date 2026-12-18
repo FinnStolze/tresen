@@ -166,7 +166,6 @@ select.in{appearance:none;-webkit-appearance:none;padding:0 10px;text-align:cent
 #detail.searching{max-height:min(74vh,600px)}
 #detail.searching>*:not(.drag){display:none}
 #detail.searching .drag>*:not(.grab):not(#sbox){display:none}
-#detail.peek #sbox{display:none}
 #sbox{margin:0 0 10px}
 body>#sbox{display:none}
 .sfield{display:flex;align-items:center;gap:8px;height:40px;border-radius:12px;background:rgba(255,255,255,.07);padding:0 6px 0 12px}
@@ -205,14 +204,22 @@ body.carding #bSearch{opacity:0;pointer-events:none}
 #detail .acts{margin-top:12px}
 #detail .btn{height:44px;font-size:15px}
 #detail .osm{margin-top:10px;font-size:12px}
-#detail.peek{transform:translateY(calc(100% - 58px - var(--safe-b)));overflow:hidden}
-#detail .peekbar{display:none;text-align:center;font-size:14px;padding:0 8px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#detail.peek{transform:translateY(calc(100% - var(--peekh,110px) - var(--safe-b)));overflow:hidden}
+#detail.peek>*:not(.drag){visibility:hidden}
+#detail.peek .dhead{display:none}
+#detail .peekbar{display:none;text-align:center;font-size:14px;padding:0 8px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #detail .peekbar b{font:400 19px/1 var(--serif);font-weight:400}
 #detail.peek .peekbar{display:block}
 #detail.peek .pager{display:none}
 #detail.peek .grab{background:rgba(214,170,90,.55)}
 #fabs{transition:bottom .35s cubic-bezier(.2,.9,.25,1)}
-body.peeking #fabs{bottom:calc(var(--safe-b) + 72px)}
+body.peeking #fabs{bottom:calc(var(--safe-b) + var(--peekh,110px) + 12px)}
+.seg{display:flex;background:rgba(255,255,255,.06);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;height:36px;border-radius:10px;color:var(--mute);font-weight:500}
+.seg button.on{background:var(--hop);color:#1e1208;font-weight:600}
+#set .row .in{flex:1}
+#set .row .btn{height:48px}
+#sRes{margin-top:8px}
 .pager{display:flex;align-items:center;gap:6px;margin:0 0 8px;color:var(--mute);font-size:12px}
 .pager button{width:30px;height:26px;border-radius:9px;background:rgba(255,255,255,.07);color:var(--ink);font-size:16px;line-height:1}
 .pager button:disabled{opacity:.3}
@@ -248,11 +255,10 @@ body.peeking #fabs{bottom:calc(var(--safe-b) + 72px)}
 
 <div id="fabs">
   <button class="fab glass" id="bLocate" aria-label="Mein Standort"><svg viewBox="0 0 24 24"><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5"/></svg></button>
-  <button class="fab glass" id="bList" aria-label="Alle Kneipen"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span id="count" hidden></span></button>
+  <button class="fab glass" id="bSet" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   <button class="fab main" id="bAdd" aria-label="Kneipe hier setzen"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
 </div>
 
-<button id="bSearch" class="glass"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Kneipe oder Bier suchen</button>
 <div id="scrim"></div>
 
 <!-- Edit sheet -->
@@ -302,11 +308,18 @@ body.peeking #fabs{bottom:calc(var(--safe-b) + 72px)}
 <input type="file" id="pFile" accept="image/*" hidden>
 
 <!-- List sheet -->
-<section id="all" class="sheet glass">
+<section id="set" class="sheet glass">
   <div class="grab"></div>
-  <div class="row"><h2 class="sp">Deine Kneipen</h2><button class="x" data-close aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <p class="sub" id="aSub"></p>
-  <div id="aList"></div>
+  <div class="row"><h2 class="sp">Einstellungen</h2><button type="button" class="x" data-close aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <label class="l">Standort</label>
+  <div class="seg"><button type="button" id="sGps">GPS</button><button type="button" id="sMan">Manuell</button></div>
+  <p class="sub" id="sNow" style="margin:10px 0 0"></p>
+  <div id="sManBox">
+    <label class="l" for="sAddr">Adresse oder Ort</label>
+    <div class="row"><input class="in" id="sAddr" placeholder="z. B. Neue Straße 1, Celle" enterkeyhint="search" autocomplete="off"><button type="button" class="btn ghost" id="sFind">Suchen</button></div>
+    <div id="sRes"></div>
+    <button type="button" class="btn ghost" id="sCenter" style="width:100%;margin-top:12px">Kartenmitte als Standort nehmen</button>
+  </div>
 </section>
 
 <div id="toast" class="glass"></div>
@@ -519,7 +532,6 @@ function renderPins(){
   const extra=draft||hl;
   if(extra)L.marker(extra,{icon:pinIcon({rating:0},true),interactive:false,zIndexOffset:1000}).addTo(layer);
   spinMugs();
-  const c=$('count');c.hidden=!pubs.length;c.textContent=pubs.length;
 }
 const match=(p,q)=>p.name.toLowerCase().includes(q)||(p.beers||[]).some(b=>b.name.toLowerCase().includes(q));
 
@@ -528,41 +540,66 @@ const distTo=p=>meLL?map.distance(meLL,[p.lat,p.lng]):null;
 
 map.on('click',e=>{
   hideResults();
-  if(modalOpen()){closeAll();return}
+  if(modalOpen()){closeModal();return}
   const o=osmPubAt(e);
   if(o){const k=knownAt(o);if(k)showDetail(k.id);else showOsm(o);return}
-  if($('detail').classList.contains('open')){closeAll();return}
-  openEdit(null,[e.latlng.lat,e.latlng.lng]);
+  if($('detail').classList.contains('searching')){$('q').blur();clearSearch();renderPins()}
+  if(!peek)setPeek(true);
 });
 
 /* Sheets: Infokarte (detail) ohne Abdunkeln – die Karte bleibt bedienbar */
-const sheets=['edit','beer','detail','all'];
-const modalOpen=()=>['edit','beer','all'].some(s=>$(s).classList.contains('open'));
+const sheets=['edit','beer','detail','set'];
+const MODALS=['edit','beer','set'];
+const modalOpen=()=>MODALS.some(s=>$(s).classList.contains('open'));
 function open(id){sheets.forEach(s=>$(s).classList.toggle('open',s===id));document.body.classList.toggle('carding',id==='detail');$('scrim').classList.toggle('on',id!=='detail')}
-function closeAll(){sheets.forEach(s=>$(s).classList.remove('open'));$('scrim').classList.remove('on');draft=null;hl=null;selId=null;cur=null;ring=[];clearRoute();peek=false;$('detail').classList.remove('peek','searching');document.body.classList.remove('peeking','carding');$('q').blur();renderPins()}
+/* Die Infokarte ist immer da: offen oder unten mit Suchfeld. Modale Blätter schließen zurück zur Infokarte. */
+function closeModal(){MODALS.forEach(i=>$(i).classList.remove('open'));$('scrim').classList.remove('on');draft=null;restoreCard()}
+const closeAll=closeModal;
+function restoreCard(){
+  const p=cur&&cur.id?pubs.find(x=>x.id===cur.id):null;
+  if(p)showDetail(p.id);
+  else if(cur&&cur.osm){const k=knownAt(cur.osm);if(k)showDetail(k.id);else showOsm(cur.osm)}
+  else selectNearest();
+}
+const clearSearch=()=>{$('q').value='';$('qx').hidden=true;$('results').hidden=true;$('detail').classList.remove('searching');wasPeek=false};
+function selectNearest(z){
+  clearSearch();
+  const n=meLL?buildRing(null).filter(x=>x.d<=1500)[0]:null;
+  if(n){ring=[];openItem(n,z)}else showNone(meLL?'Keine Kneipe in der Nähe gefunden':'Kein Standort – über das Zahnrad festlegen');
+}
+function showNone(msg){
+  cur=null;selId=null;hl=null;ring=[];clearRoute();
+  const s=$('detail');document.body.appendChild($('sbox'));s.classList.remove('searching');
+  s.innerHTML=`<div class="drag"><div class="grab"></div><div class="peekbar">${esc(msg)}</div></div>`;
+  s.firstChild.insertBefore($('sbox'),s.querySelector('.peekbar'));
+  open('detail');peek=false;setPeek(true,true);renderPins();
+}
 $('scrim').onclick=closeAll;
-document.addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeAll()});
+document.addEventListener('click',e=>{const c=e.target.closest('[data-close]');if(!c)return;if(c.closest('#detail'))setPeek(true);else closeModal()});
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape')return;
   if($('lightbox').classList.contains('on'))$('lightbox').classList.remove('on');
   else if(!$('results').hidden)hideResults();
-  else closeAll();
+  else if(modalOpen())closeModal();
+  else setPeek(true);
 });
 $('lightbox').onclick=()=>$('lightbox').classList.remove('on');
 const showPhoto=u=>{$('lightbox').querySelector('img').src=u;$('lightbox').classList.add('on')};
 
 /* Karte so verschieben, dass die Kneipe über der Infokarte sichtbar ist */
 let peek=false,stepping=false;
-const PEEK=58;
-function setPeek(on){
+const peekH=()=>{const d=$('detail').querySelector('.drag');return d?d.offsetHeight+2:60};
+function setPeekVar(){const s=$('detail');const was=s.classList.contains('peek');if(!was)s.classList.add('peek');const h=peekH();if(!was)s.classList.remove('peek');document.documentElement.style.setProperty('--peekh',h+'px');return h}
+function setPeek(on,noPan){
   const s=$('detail');if(on===peek)return;
   const full=Math.min(s.offsetHeight||0,innerHeight*.6);
+  const h=setPeekVar();
   peek=on;s.classList.toggle('peek',on);document.body.classList.toggle('peeking',on);
   if(on)s.scrollTop=0;
-  if(s.classList.contains('open'))map.panBy([0,(on?-1:1)*(full-PEEK)/2],{animate:true});
+  if(!noPan&&s.classList.contains('open'))map.panBy([0,(on?-1:1)*(full-h)/2],{animate:true});
 }
 function focusOn(ll,zoom){
-  const z=zoom||map.getZoom(), h=peek?PEEK:Math.min($('detail').offsetHeight||0,innerHeight*.6);
+  const z=zoom||map.getZoom(), h=peek?peekH():Math.min($('detail').offsetHeight||0,innerHeight*.6);
   const c=map.unproject(map.project(ll,z).add([0,h/2]),z);
   if(z!==map.getZoom())map.flyTo(c,z,{duration:.8});else map.panTo(c,{animate:true});
 }
@@ -722,7 +759,7 @@ function renderInfo(p,saved){
     $('dEdit').onclick=()=>openEdit(null,[p.lat,p.lng],p.name,p.kind);
     $('dBeer').onclick=()=>openBeer(null,null,{...p,beers:[]});
   }
-  $('detail').querySelector('.drag').insertBefore($('sbox'),$('detail').querySelector('.peekbar').nextSibling);
+  $('detail').querySelector('.drag').insertBefore($('sbox'),$('detail').querySelector('.peekbar'));wasPeek=false;
   $('dCam').onclick=e=>{e.stopPropagation();$('pFile').click()};
   if(n>1){$('dPrev').onclick=()=>step(-1);$('dNext').onclick=()=>step(1)}
   if(p.photo)photoUrl(p.photo).then(u=>{if(!u)return;const h=$('dHero');if(!h)return;h.style.backgroundImage=`url("${u}")`;h.classList.add('has');h.onclick=()=>showPhoto(u)});
@@ -732,27 +769,19 @@ function renderInfo(p,saved){
   });
   $('detail').scrollTop=0;
   if(!stepping&&peek){peek=false;$('detail').classList.remove('peek');document.body.classList.remove('peeking')}
-  open('detail');fitCheck();
+  open('detail');fitCheck();if(peek)setPeekVar();
 }
 const fitCheck=()=>requestAnimationFrame(()=>{const s=$('detail');s.classList.toggle('fixed',s.scrollHeight<=s.clientHeight+2)});
 addEventListener('resize',fitCheck);
 /* Suche in der Infokarte; ohne offene Kneipe öffnet sie sich als eigene Karte */
+let wasPeek=false;
 function setSearching(on){
-  const s=$('detail');s.classList.toggle('searching',on);
-  if(!on&&!cur&&s.classList.contains('open')){closeAll();return}
+  const s=$('detail');if(s.classList.contains('searching')===on)return;
+  s.classList.toggle('searching',on);
+  if(on&&peek){wasPeek=true;setPeek(false,true)}
+  else if(!on&&wasPeek){wasPeek=false;setPeek(true,true)}
   fitCheck();
 }
-function openSearch(){
-  const s=$('detail');
-  if(!s.classList.contains('open')){
-    document.body.appendChild($('sbox'));
-    s.innerHTML='<div class="drag"><div class="grab"></div></div>';s.firstChild.appendChild($('sbox'));
-    cur=null;open('detail');
-  }
-  if(peek){peek=false;s.classList.remove('peek');document.body.classList.remove('peeking')}
-  setSearching(true);$('q').focus();if($('q').value.trim())search();
-}
-$('bSearch').onclick=openSearch;
 /* iOS-Tastatur: Infokarte über die Tastatur heben */
 if(window.visualViewport){const kb=()=>{const v=visualViewport;$('detail').style.bottom=Math.max(0,innerHeight-v.height-v.offsetTop)+'px'};visualViewport.addEventListener('resize',kb);visualViewport.addEventListener('scroll',kb)}
 function showDetail(id,zoom){
@@ -819,7 +848,7 @@ function syncRing(p){
   ringIdx=Math.max(0,i);
 }
 function openItem(x,zoom){const own=x.id?pubs.find(p=>p.id===x.id):knownAt(x);if(own)showDetail(own.id,zoom);else showOsm(x,zoom)}
-const py=()=>peek?`translateY(${$('detail').offsetHeight-PEEK}px) `:'';
+const py=()=>peek?`translateY(${$('detail').offsetHeight-peekH()}px) `:'';
 function step(d){
   const i=ringIdx+d;if(i<0||i>=ring.length){bump(d);return}
   const x=ring[i], s=$('detail');
@@ -853,8 +882,8 @@ function bump(d){
       if(mode==='scroll')return;
     }
     e.preventDefault();s.style.transition='none';
-    if(mode==='h'){const edge=(dx>0&&ringIdx<=0)||(dx<0&&ringIdx>=ring.length-1);s.style.transform=`${peek?`translateY(${s.offsetHeight-PEEK}px) `:''}translateX(${edge?dx/4:dx}px)`}
-    else{const base=peek?s.offsetHeight-PEEK:0;s.style.transform=`translateY(${Math.max(0,base+(peek&&dy>0?dy/3:dy))}px)`}
+    if(mode==='h'){const edge=(dx>0&&ringIdx<=0)||(dx<0&&ringIdx>=ring.length-1);s.style.transform=`${peek?`translateY(${s.offsetHeight-peekH()}px) `:''}translateX(${edge?dx/4:dx}px)`}
+    else{const base=peek?s.offsetHeight-peekH():0;s.style.transform=`translateY(${Math.max(0,base+(peek&&dy>0?dy/3:dy))}px)`}
   },{passive:false});
   s.addEventListener('touchend',()=>{
     const m=mode;mode=null;
@@ -863,11 +892,10 @@ function bump(d){
     s.style.transition='';s.style.transform='';
     if(!peek&&dy>60){if(s.classList.contains('searching'))$('q').blur();setPeek(true)}
     else if(peek&&dy<-30)setPeek(false);
-    else if(peek&&dy>60)closeAll();
     else reset();
   });
   // Tipp auf den Reiter klappt die Infokarte wieder auf
-  s.addEventListener('click',e=>{if(peek){e.stopPropagation();e.preventDefault();setPeek(false)}},true);
+  s.addEventListener('click',e=>{if(peek&&!e.target.closest('#sbox')&&cur){e.stopPropagation();e.preventDefault();setPeek(false)}},true);
 })();
 document.addEventListener('keydown',e=>{
   if(!$('detail').classList.contains('open')||modalOpen()||e.target.matches('input,textarea'))return;
@@ -885,19 +913,6 @@ $('pFile').onchange=async e=>{
   }catch(_){toast('Bild konnte nicht gespeichert werden')}
 };
 
-/* List */
-function showList(){
-  const q=$('q').value.trim().toLowerCase();
-  const list=pubs.filter(p=>!q||match(p,q)).sort((a,b)=>(b.rating||0)-(a.rating||0)||a.name.localeCompare(b.name));
-  $('aSub').textContent=pubs.length?`${list.length} von ${pubs.length} Kneipen${q?` für „${$('q').value.trim()}“`:''}`:'Noch leer. Tipp auf eine Kneipe in der Karte.';
-  $('aList').innerHTML=list.map(p=>{
-    const c=(p.beers||[]).map(perHalf).filter(x=>x>0).sort((a,b)=>a-b)[0];
-    return `<button class="pub" data-id="${esc(p.id)}"><span class="r">${p.rating||'–'}</span><span class="t"><b>${esc(p.name)}</b><small>${(p.beers||[]).map(b=>esc(b.name)).join(' · ')||'keine Biere'}</small></span><span class="c">${c?eur(c):''}<small>${c?'pro Halbe':''}</small></span></button>`;
-  }).join('');
-  open('all');
-}
-$('aList').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;showDetail(b.dataset.id,17)};
-$('bList').onclick=()=>{hideResults();showList()};
 
 /* Suche: eigene Kneipen (Name oder Bier) + Kneipen aus der Karte (Name) */
 let results=[];
@@ -916,7 +931,7 @@ function osmSearch(q){
 function hideResults(){$('results').hidden=true;if($('detail').classList.contains('searching')&&!$('q').value.trim())setSearching(false)}
 function search(){
   const raw=$('q').value.trim(),q=raw.toLowerCase();
-  renderPins();if($('all').classList.contains('open'))showList();
+  renderPins();
   $('qx').hidden=!raw;
   if(!q){$('results').hidden=true;fitCheck();return}
   const own=pubs.filter(p=>match(p,q)).map(p=>{
@@ -956,7 +971,39 @@ function locate(onOk,onFail){
     ()=>onFail&&onFail(),{enableHighAccuracy:true,timeout:10000,maximumAge:60000});
 }
 const fitRadius=ll=>map.fitBounds(L.latLng(ll).toBounds(1000),{animate:false});
-$('bLocate').onclick=()=>locate(ll=>map.flyTo(ll,17,{duration:.8}),()=>toast('Standort wurde nicht freigegeben'));
+$('bLocate').onclick=()=>{if(locPref.mode==='manual'&&meLL){map.flyTo(meLL,17,{duration:.8});return}locate(ll=>map.flyTo(ll,17,{duration:.8}),()=>toast('Standort wurde nicht freigegeben'))};
+function afterIdle(fn){const m=gl.getMaplibreMap();let done=false;const go=()=>{if(done)return;done=true;fn()};setTimeout(()=>{m.once('idle',go);setTimeout(go,4000)},60)}
+function goTo(ll,then){setMe(ll);ring=[];fitRadius(ll);const z=map.getZoom();afterIdle(()=>{selectNearest(z);then&&then()})}
+
+/* Einstellungen: Standort per GPS oder manuell (Adresse über Nominatim, oder Kartenmitte) */
+const LOCKEY='kneipenradar.loc.v1';
+let locPref=(()=>{try{return JSON.parse(localStorage.getItem(LOCKEY))||{mode:'gps'}}catch(_){return{mode:'gps'}}})();
+const saveLoc=()=>{try{localStorage.setItem(LOCKEY,JSON.stringify(locPref))}catch(_){}};
+let geoRes=[];
+function renderSet(){
+  const man=locPref.mode==='manual';
+  $('sGps').classList.toggle('on',!man);$('sMan').classList.toggle('on',man);$('sManBox').hidden=!man;
+  $('sNow').textContent=man?(locPref.lat!=null?`Aktuell: ${locPref.label}`:'Noch kein Ort gewählt.'):'Der Standort kommt vom GPS deines Handys.';
+}
+$('bSet').onclick=()=>{$('q').blur();clearSearch();renderPins();renderSet();$('sRes').innerHTML='';open('set')};
+$('sGps').onclick=()=>{locPref={mode:'gps'};saveLoc();renderSet();
+  locate(ll=>{closeModal();goTo(ll)},()=>toast('Standort wurde nicht freigegeben'))};
+$('sMan').onclick=()=>{locPref={...locPref,mode:'manual'};saveLoc();renderSet();$('sAddr').focus()};
+async function geocode(){
+  const q=$('sAddr').value.trim();if(!q)return;
+  $('sRes').innerHTML='<div class="res none">Suche …</div>';
+  try{
+    const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=de&q=${encodeURIComponent(q)}`);
+    geoRes=await r.json();
+    $('sRes').innerHTML=geoRes.length?geoRes.map((x,i)=>`<button type="button" class="res" data-g="${i}"><span class="dot own"></span><span class="t"><b>${esc(x.name||x.display_name.split(',')[0])}</b><small>${esc(x.display_name)}</small></span></button>`).join('')
+      :'<div class="res none">Nichts gefunden.</div>';
+  }catch(_){$('sRes').innerHTML='<div class="res none">Suche gerade nicht möglich.</div>'}
+}
+$('sFind').onclick=geocode;
+$('sAddr').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();geocode()}});
+$('sRes').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;const g=geoRes[+b.dataset.g];setManual([+g.lat,+g.lon],g.name||g.display_name.split(',')[0])};
+$('sCenter').onclick=()=>{const c=map.getCenter();setManual([c.lat,c.lng],'Kartenmitte')};
+function setManual(ll,label){locPref={mode:'manual',lat:ll[0],lng:ll[1],label};saveLoc();$('sAddr').blur();closeModal();goTo(ll);toast('Standort: '+label)}
 
 /* Toast */
 let tt;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),1800)}
@@ -971,17 +1018,8 @@ function hideSplash(){
 }
 setTimeout(hideSplash,7000);
 try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(_){}
-locate(ll=>{
-  if(anyOpen()){hideSplash();return}
-  fitRadius(ll);
-  const z=map.getZoom(),m=gl.getMaplibreMap();let done=false;
-  const go=()=>{if(done||anyOpen())return;done=true;
-    const n=buildRing(null).filter(x=>x.d<=1500)[0];
-    if(n)openItem(n,z);else toast('Keine Kneipe in 500 m gefunden');
-    hideSplash();
-  };
-  setTimeout(()=>{m.once('idle',go);setTimeout(go,4000)},60);
-},hideSplash);
+if(locPref.mode==='manual'&&locPref.lat!=null)goTo([locPref.lat,locPref.lng],hideSplash);
+else locate(ll=>goTo(ll,hideSplash),()=>{selectNearest();hideSplash()});
 /* Seiten-Zoom sperren (iOS ignoriert user-scalable): nur die Karte zoomt */
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('touchmove',e=>{if(e.touches.length>1&&!e.target.closest('#map'))e.preventDefault()},{passive:false});
