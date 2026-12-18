@@ -307,11 +307,6 @@ body.peeking #fabs{bottom:calc(var(--safe-b) + 72px)}
   <div class="row"><h2 class="sp">Deine Kneipen</h2><button class="x" data-close aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <p class="sub" id="aSub"></p>
   <div id="aList"></div>
-  <div class="tools">
-    <button class="btn ghost" id="bExport">Exportieren</button>
-    <button class="btn ghost" id="bImport">Importieren</button>
-    <input type="file" id="fileIn" accept="application/json,.json" hidden>
-  </div>
 </section>
 
 <div id="toast" class="glass"></div>
@@ -962,30 +957,6 @@ function locate(onOk,onFail){
 }
 const fitRadius=ll=>map.fitBounds(L.latLng(ll).toBounds(1000),{animate:false});
 $('bLocate').onclick=()=>locate(ll=>map.flyTo(ll,17,{duration:.8}),()=>toast('Standort wurde nicht freigegeben'));
-
-/* Export / Import */
-$('bExport').onclick=async()=>{
-  const photos={};
-  const ids=pubs.flatMap(p=>[p.photo,...(p.beers||[]).map(b=>b.photo)]).filter(Boolean);
-  for(const id of ids){const bl=await photoGet(id).catch(()=>null);if(bl)photos[id]=await toDataUrl(bl)}
-  const json=JSON.stringify({app:'tresen',v:2,pubs,photos});
-  try{
-    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));
-    a.download=`kneipenradar-${new Date().toLocaleDateString('sv')}.json`;a.click();toast('Export erstellt');
-  }catch(e){try{await navigator.clipboard.writeText(json);toast('In die Zwischenablage kopiert')}catch(_){toast('Export nicht möglich')}}
-};
-$('bImport').onclick=()=>$('fileIn').click();
-$('fileIn').onchange=async e=>{
-  const f=e.target.files[0];if(!f)return;
-  try{
-    const d=JSON.parse(await f.text());const inc=(d.pubs||d).filter(p=>p&&p.id&&isFinite(p.lat)&&isFinite(p.lng)&&p.name);
-    const ids=new Set(pubs.map(p=>p.id));let n=0;
-    for(const p of inc){if(!ids.has(p.id)){p.beers=p.beers||[];p.beers.forEach(b=>{if(!b.id)b.id=uid()});pubs.push(p);n++}}
-    for(const [pid,url] of Object.entries(d.photos||{})){try{await photoPut(pid,await (await fetch(url)).blob())}catch(_){}}
-    persist();renderPins();showList();toast(`${n} Kneipen importiert`);
-  }catch(_){toast('Datei konnte nicht gelesen werden')}
-  e.target.value='';
-};
 
 /* Toast */
 let tt;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),1800)}
