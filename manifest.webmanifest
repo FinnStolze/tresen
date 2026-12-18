@@ -1,18 +1,35 @@
 {
-  "name": "Tresen – Kneipenkarte",
-  "short_name": "Tresen",
-  "description": "Kneipen auf OpenStreetMap markieren, bewerten und Bierpreise notieren.",
+  "name": "Kneipenradar",
+  "short_name": "Kneipenradar",
+  "description": "Kneipen in deiner Nähe finden, Fußweg sehen, Biere bewerten.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#121418",
-  "theme_color": "#121418",
+  "background_color": "#0e1712",
+  "theme_color": "#0e1712",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
   ]
 }

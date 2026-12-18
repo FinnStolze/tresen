@@ -2,14 +2,14 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
-<title>Tresen</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<title>Kneipenradar</title>
 <meta name="description" content="Kneipen auf der Karte markieren – mit Bewertung, Biersorten und Preisen.">
-<meta name="theme-color" content="#121418">
+<meta name="theme-color" content="#0e1712">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Tresen">
+<meta name="apple-mobile-web-app-title" content="Kneipenradar">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -19,15 +19,15 @@
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css">
 <style>
 :root{
-  --bg:#121418; --glass:rgba(28,30,36,.72); --glass2:rgba(44,47,55,.8);
-  --line:rgba(255,255,255,.08); --ink:#f3efe6; --mute:#9a9ca3;
-  --foam:#f3efe6; --hop:#c6f06b; --coral:#ff7a59;
+  --bg:#0e1712; --glass:rgba(16,30,22,.8); --glass2:rgba(52,36,22,.86);
+  --line:rgba(214,170,90,.18); --ink:#f3e8cf; --mute:#a99f86;
+  --foam:#f3e8cf; --hop:#d9a441; --coral:#c4553a; --wood:#3a2616;
   --r:22px; --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
   --serif:"Instrument Serif",Georgia,serif;
   --sans:"Inter Tight",-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;
 }
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 var(--sans);overflow:hidden;overscroll-behavior:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 var(--sans);overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 :focus-visible{outline:2px solid var(--hop);outline-offset:2px}
@@ -39,11 +39,11 @@ button{cursor:pointer;border:0;background:none}
 .leaflet-control-attribution a{color:#aaa!important}
 .leaflet-bottom{bottom:var(--safe-b)}
 
-.glass{background:var(--glass);backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4);border:1px solid var(--line);box-shadow:0 10px 40px rgba(0,0,0,.45)}
+.glass{background:linear-gradient(180deg,rgba(214,170,90,.06),transparent 40%),var(--glass);backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4);border:1px solid var(--line);box-shadow:0 10px 40px rgba(0,0,0,.45)}
 
 /* Top bar */
 #top{position:fixed;z-index:500;left:12px;right:12px;top:calc(var(--safe-t) + 12px);display:flex;gap:10px;align-items:center;padding:8px 8px 8px 18px;border-radius:999px;max-width:560px;margin:0 auto}
-#brand{font:italic 26px/1 var(--serif);letter-spacing:.01em;white-space:nowrap}
+#brand{font:italic 24px/1 var(--serif);letter-spacing:.01em;white-space:nowrap}
 #brand b{font-style:normal;color:var(--hop);font-weight:400}
 #q{flex:1;height:40px;border:0;border-radius:999px;background:rgba(255,255,255,.07);padding:0 16px;font-size:16px;outline:none}
 #q::placeholder{color:var(--mute)}
@@ -51,7 +51,7 @@ button{cursor:pointer;border:0;background:none}
 .res{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 12px;border-radius:16px}
 .res:hover,.res:focus-visible{background:rgba(255,255,255,.06)}
 .res .dot{width:12px;height:12px;border-radius:50%;background:#ff9f0a;flex:none;box-shadow:0 0 0 3px rgba(255,159,10,.18)}
-.res .dot.own{background:var(--hop);box-shadow:0 0 0 3px rgba(198,240,107,.18)}
+.res .dot.own{background:var(--hop);box-shadow:0 0 0 3px rgba(217,164,65,.18)}
 .res .t{flex:1}
 .res b{display:block;font-weight:500}
 .res small{color:var(--mute);font-size:13px}
@@ -61,7 +61,7 @@ button{cursor:pointer;border:0;background:none}
 #fabs{position:fixed;z-index:500;right:12px;bottom:calc(var(--safe-b) + 28px);display:flex;flex-direction:column;gap:10px}
 .fab{width:52px;height:52px;border-radius:18px;display:grid;place-items:center}
 .fab svg{width:22px;height:22px;stroke:var(--ink);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.fab.main{background:var(--hop);border:0;box-shadow:0 10px 30px rgba(198,240,107,.25)}
+.fab.main{background:var(--hop);border:0;box-shadow:0 10px 30px rgba(217,164,65,.25)}
 .fab.main svg{stroke:#111}
 #count{position:absolute;margin:-30px 0 0 34px;background:var(--coral);color:#111;font-size:11px;font-weight:600;border-radius:999px;padding:1px 6px}
 
@@ -75,17 +75,18 @@ button{cursor:pointer;border:0;background:none}
 .pin.low .b{background:#8a8c93}
 .pin.sel .b{background:var(--coral)}
 /* Bierkrug-Marker */
-.mugpin{position:relative;width:34px;height:40px;perspective:120px}
-.mugpin .mug{width:34px;height:40px;transform-origin:50% 50%}
-.mugpin .shadow{position:absolute;left:7px;bottom:-3px;width:20px;height:6px;border-radius:50%;background:rgba(0,0,0,.45);filter:blur(1.5px)}
-.mugpin .r{position:absolute;right:-8px;top:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--hop);color:#111;font:700 11px/18px var(--sans);text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.4)}
-.mugpin.low .r{background:#8a8c93}
+.mugpin{position:relative;width:30px;height:38px}
+.mugpin canvas{display:block;width:30px;height:37.5px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45))}
+.mugpin .shadow{position:absolute;left:5px;bottom:-2px;width:18px;height:5px;border-radius:50%;background:rgba(0,0,0,.5);filter:blur(1.5px)}
+.mugpin .r{position:absolute;right:-9px;top:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--hop);color:#1e1208;font:700 11px/18px var(--sans);text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.mugpin.low .r{background:#8a8c7f}
 .mugpin.none .r{display:none}
-.mugpin.sel{width:56px;height:66px;perspective:200px}
-.mugpin.sel .mug{width:56px;height:66px;animation:mugspin 3.2s linear infinite;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
-.mugpin.sel .shadow{left:12px;width:32px;height:9px;bottom:-6px;animation:mugshadow 1.6s ease-in-out infinite}
-@keyframes mugspin{from{transform:rotateY(0)}to{transform:rotateY(360deg)}}
-@keyframes mugshadow{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.55)}}
+.mugpin.sel{width:56px;height:70px}
+.mugpin.sel canvas{width:56px;height:70px;animation:mugbob 1.6s ease-in-out infinite;filter:drop-shadow(0 8px 10px rgba(0,0,0,.55))}
+.mugpin.sel .shadow{left:9px;width:32px;height:9px;bottom:-6px;animation:mugshadow 1.6s ease-in-out infinite}
+@keyframes mugbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes mugshadow{0%,100%{transform:scaleX(1);opacity:1}50%{transform:scaleX(.7);opacity:.6}}
+.route-time{color:var(--hop);font-weight:600}
 .me{width:18px;height:18px;border-radius:50%;background:#3d8bff;border:3px solid #fff;box-shadow:0 0 0 8px rgba(61,139,255,.25)}
 
 /* Sheets */
@@ -101,7 +102,7 @@ button{cursor:pointer;border:0;background:none}
 
 label.l{display:block;font-size:13px;color:var(--mute);margin:16px 0 6px}
 .in{width:100%;height:46px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.05);padding:0 14px;font-size:16px;outline:none}
-.in:focus{border-color:rgba(198,240,107,.5)}
+.in:focus{border-color:rgba(217,164,65,.5)}
 textarea.in{height:80px;padding:12px 14px;resize:none}
 select.in{appearance:none;-webkit-appearance:none;padding:0 10px;text-align:center}
 
@@ -184,7 +185,7 @@ select.in{appearance:none;-webkit-appearance:none;padding:0 10px;text-align:cent
 
 /* Pub list */
 .pub{display:flex;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);width:100%;text-align:left}
-.pub .r{width:46px;height:46px;border-radius:14px;background:rgba(198,240,107,.12);color:var(--hop);display:grid;place-items:center;font:400 24px/1 var(--serif);flex:none}
+.pub .r{width:46px;height:46px;border-radius:14px;background:rgba(217,164,65,.12);color:var(--hop);display:grid;place-items:center;font:400 24px/1 var(--serif);flex:none}
 .pub .t{flex:1}
 .pub .t b{display:block;font-weight:500}
 .pub .t small{color:var(--mute);font-size:13px}
@@ -203,7 +204,7 @@ select.in{appearance:none;-webkit-appearance:none;padding:0 10px;text-align:cent
 <div id="map" aria-label="Karte"></div>
 
 <header id="top" class="glass">
-  <div id="brand">Tre<b>s</b>en</div>
+  <div id="brand">Kneipen<b>radar</b></div>
   <input id="q" type="search" placeholder="Kneipe oder Bier suchen" autocomplete="off" enterkeyhint="search" aria-controls="results">
 </header>
 <div id="results" class="glass" role="listbox" aria-label="Suchergebnisse" hidden></div>
@@ -266,7 +267,7 @@ select.in{appearance:none;-webkit-appearance:none;padding:0 10px;text-align:cent
 <!-- List sheet -->
 <section id="all" class="sheet glass">
   <div class="grab"></div>
-  <div class="row"><h2 class="sp">Deine Tresen</h2><button class="x" data-close aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="row"><h2 class="sp">Deine Kneipen</h2><button class="x" data-close aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <p class="sub" id="aSub"></p>
   <div id="aList"></div>
   <div class="tools">
@@ -346,11 +347,11 @@ const map=L.map('map',{zoomControl:false,attributionControl:true,tap:true,maxZoo
 /* Kartenstil: Farben angelehnt an Apple Karten (dunkel). Keine Hausnummern,
    keine Geschäfte/Restaurants – als Orte nur Kneipen, Bars und Biergärten. */
 const C={
-  land:'#232325', urban:'#29292c', park:'#1f3a2b', wood:'#1c3326', water:'#1b2c45',
-  building:'#313135', buildingLine:'#3a3a3f',
-  road:'#3b3b40', roadMid:'#4b4b51', roadMain:'#5e5e64', highway:'#a07a3a', highwayCase:'#6b5226',
-  rail:'#46464c', label:'#e6e6ea', labelMute:'#9c9ca3', labelWater:'#6f93c4', halo:'#1c1c1e',
-  pub:'#ff9f0a'
+  land:'#1c201c', urban:'#222721', park:'#1b3a26', wood:'#183322', water:'#16283a',
+  building:'#2b2f29', buildingLine:'#363a32',
+  road:'#363a33', roadMid:'#454a40', roadMain:'#585b4f', highway:'#9c7a3c', highwayCase:'#5f4a24',
+  rail:'#43463e', label:'#ece2c8', labelMute:'#a39b85', labelWater:'#6f93b4', halo:'#141a15',
+  pub:'#e0a63c'
 };
 const NAME=['coalesce',['get','name_de'],['get','name']];
 const FONT=['Noto Sans Regular'], FONTB=['Noto Sans Bold'];
@@ -409,21 +410,70 @@ const knownAt=o=>pubs.find(p=>map.distance([p.lat,p.lng],[o.lat,o.lng])<30);
 const layer=L.layerGroup().addTo(map);
 let draft=null, draftKind='', selId=null, hl=null, cur=null, meLL=null, meMarker=null, meCircle=null;
 
-/* Cartoon-Bierkrug */
-const MUG=`<svg class="mug" viewBox="0 0 48 56" aria-hidden="true">
-<path d="M33 22h5a7 7 0 0 1 7 7v8a7 7 0 0 1-7 7h-5" fill="none" stroke="#2a1606" stroke-width="7" stroke-linecap="round"/>
-<path d="M33 22h5a7 7 0 0 1 7 7v8a7 7 0 0 1-7 7h-5" fill="none" stroke="#f4e9d0" stroke-width="3.5" stroke-linecap="round"/>
-<rect x="6" y="14" width="29" height="38" rx="6" fill="#ffb21a" stroke="#2a1606" stroke-width="2.6"/>
-<rect x="10" y="20" width="5" height="26" rx="2.5" fill="#ffd36b"/>
-<rect x="27" y="20" width="4" height="26" rx="2" fill="#e08a00" opacity=".7"/>
-<circle cx="21" cy="40" r="1.8" fill="#fff3c4"/><circle cx="24" cy="31" r="1.3" fill="#fff3c4"/><circle cx="19" cy="26" r="1" fill="#fff3c4"/>
-<path d="M5 17c-3-1-3-7 2-8 0-5 7-7 10-3 2-4 9-4 11 0 4-2 9 1 8 5 3 1 3 6-1 7-1 3-4 3-5 1v4c0 2.5-4 2.5-4 0v-3H11c-2 2-5 1-6-3z" fill="#fffaf0" stroke="#2a1606" stroke-width="2.4" stroke-linejoin="round"/>
-<circle cx="14" cy="10" r="1.6" fill="#fff" opacity=".9"/>
-</svg>`;
+/* Bierkrug als 3D-Objekt: Zylinder mit fester Lichtquelle, Henkel/Rippen/Blasen drehen sich mit */
+function drawMug(c,a,t){
+  const S=c.clientWidth/56||1, dpr=Math.min(devicePixelRatio||1,3), W=56,H=70;
+  if(c.width!==Math.round(W*S*dpr)){c.width=Math.round(W*S*dpr);c.height=Math.round(H*S*dpr)}
+  const x=c.getContext('2d');x.setTransform(dpr*S,0,0,dpr*S,0,0);x.clearRect(0,0,W,H);
+  const cx=25,r=15,top=24,bot=63,e=r*.3,OUT='#1e1208',sa=Math.sin(a),ca=Math.cos(a),mid=(top+bot)/2+1;
+  x.lineJoin='round';x.lineCap='round';
+  const handle=()=>{
+    x.beginPath();
+    for(let i=0;i<=20;i++){const g=-Math.PI/2+i/20*Math.PI,u=12*Math.cos(g),v=12*Math.sin(g),px=cx+(r-1+u)*sa,py=mid+v;i?x.lineTo(px,py):x.moveTo(px,py)}
+    x.strokeStyle=OUT;x.lineWidth=8.5;x.stroke();
+    const hg=x.createLinearGradient(0,mid-12,0,mid+12);hg.addColorStop(0,'#fff4da');hg.addColorStop(1,'#cdb68a');
+    x.strokeStyle=hg;x.lineWidth=4.6;x.stroke();
+    x.strokeStyle='rgba(255,255,255,.55)';x.lineWidth=1.3;x.stroke();
+  };
+  if(ca<0)handle();
+  // Körper
+  const body=()=>{x.beginPath();x.moveTo(cx-r,top);x.lineTo(cx-r,bot);x.ellipse(cx,bot,r,e,0,Math.PI,0,true);x.lineTo(cx+r,top);x.ellipse(cx,top,r,e,0,0,Math.PI,false);x.closePath()};
+  body();
+  const g=x.createLinearGradient(cx-r,0,cx+r,0);
+  [[0,'#6b3604'],[.14,'#c8710a'],[.3,'#ffc23d'],[.4,'#ffd772'],[.55,'#f0a21e'],[.82,'#b56206'],[1,'#5a2c03']].forEach(([o,c])=>g.addColorStop(o,c));
+  x.fillStyle=g;x.fill();
+  x.save();body();x.clip();
+  for(let i=0;i<8;i++){const f=a+i*Math.PI/4,cf=Math.cos(f);if(cf<=.05)continue;const px=cx+r*Math.sin(f);
+    x.strokeStyle=`rgba(255,236,190,${.32*cf})`;x.lineWidth=.6+2*cf;x.beginPath();x.moveTo(px,top+e*cf+3);x.lineTo(px,bot+e*cf-3);x.stroke()}
+  for(let j=0;j<10;j++){const f=a+j*2.4,cf=Math.cos(f);if(cf<.15)continue;const px=cx+r*.82*Math.sin(f),py=bot-3-((t*.014+j*7.7)%(bot-top-6));
+    x.fillStyle=`rgba(255,246,210,${.85*cf})`;x.beginPath();x.arc(px,py,.7+.7*cf,0,7);x.fill()}
+  const sh=x.createLinearGradient(0,bot-8,0,bot+e);sh.addColorStop(0,'rgba(60,25,0,0)');sh.addColorStop(1,'rgba(60,25,0,.55)');
+  x.fillStyle=sh;x.fillRect(cx-r,bot-8,2*r,12);
+  x.restore();
+  body();x.strokeStyle=OUT;x.lineWidth=2.4;x.stroke();
+  x.beginPath();x.ellipse(cx,bot-3,r-1.5,e-1,0,.15*Math.PI,.85*Math.PI);x.strokeStyle='rgba(255,230,170,.45)';x.lineWidth=1.2;x.stroke();
+  // Schaumkrone (Vereinigung aus Kuppel, Rand-Bläschen und Tropfen)
+  const bumps=[];for(let k=0;k<12;k++){const f=a+k*Math.PI/6;bumps.push([cx+r*1.02*Math.sin(f),top-2+e*Math.cos(f),4.2+.6*Math.cos(f*3)])}
+  const fd=a+.9,drip=Math.cos(fd)>.1?[cx+r*Math.sin(fd),Math.cos(fd)]:null;
+  const foam=()=>{x.beginPath();x.ellipse(cx,top-5,r*.92,e+5.5,0,0,7);
+    for(const[bx,by,br]of bumps){x.moveTo(bx+br,by);x.arc(bx,by,br,0,7)}
+    if(drip){const[dx,dd]=drip,dl=7+5*dd;x.moveTo(dx-2.6,top);x.lineTo(dx-2.6,top+dl);x.arc(dx,top+dl,2.6,Math.PI,0,true);x.lineTo(dx+2.6,top)}};
+  foam();x.strokeStyle=OUT;x.lineWidth=4.6;x.stroke();
+  foam();const fg=x.createLinearGradient(cx-r,0,cx+r,0);fg.addColorStop(0,'#fffdf6');fg.addColorStop(.45,'#fff3d6');fg.addColorStop(1,'#d9c39a');
+  x.fillStyle=fg;x.fill();
+  x.save();foam();x.clip();
+  for(const[bx,by,br]of bumps){x.fillStyle='rgba(255,255,255,.8)';x.beginPath();x.arc(bx-br*.35,by-br*.4,br*.35,0,7);x.fill()}
+  x.fillStyle='rgba(150,110,60,.18)';x.beginPath();x.ellipse(cx+4,top-1,r*.9,e+2,0,0,Math.PI);x.fill();
+  x.restore();
+  if(ca>=0)handle();
+}
+let mugRaf=0;
+function spinMugs(){
+  if(mugRaf)return;
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const tick=t=>{
+    const cs=document.querySelectorAll('canvas.mug3d.spin');
+    if(!cs.length){mugRaf=0;return}
+    cs.forEach(c=>drawMug(c,still?1.1:t*.0021,t));
+    mugRaf=still?0:requestAnimationFrame(tick);
+  };
+  mugRaf=requestAnimationFrame(tick);
+}
 const pinIcon=(p,sel)=>sel
-  ?L.divIcon({className:'',iconSize:[56,66],iconAnchor:[28,64],html:`<div class="mugpin sel"><div class="shadow"></div>${MUG}</div>`})
-  :L.divIcon({className:'',iconSize:[34,40],iconAnchor:[17,38],
-    html:`<div class="mugpin ${!p.rating?'none':p.rating<=2?'low':''}"><div class="shadow"></div>${MUG}<span class="r">${p.rating||''}</span></div>`});
+  ?L.divIcon({className:'',iconSize:[56,70],iconAnchor:[25,66],html:`<div class="mugpin sel"><div class="shadow"></div><canvas class="mug3d spin"></canvas></div>`})
+  :L.divIcon({className:'',iconSize:[30,38],iconAnchor:[14,36],
+    html:`<div class="mugpin ${!p.rating?'none':p.rating<=2?'low':''}"><div class="shadow"></div><canvas class="mug3d"></canvas><span class="r">${p.rating||''}</span></div>`});
+const paint=mk=>{const c=mk.getElement()&&mk.getElement().querySelector('canvas.mug3d:not(.spin)');if(c)drawMug(c,1.15,0)};
 
 function renderPins(){
   layer.clearLayers();
@@ -431,10 +481,12 @@ function renderPins(){
   for(const p of pubs){
     if(q&&!match(p,q))continue;
     L.marker([p.lat,p.lng],{icon:pinIcon(p,p.id===selId),riseOnHover:true,zIndexOffset:p.id===selId?1000:0})
-      .on('click',e=>{L.DomEvent.stopPropagation(e);hideResults();showDetail(p.id)}).addTo(layer);
+      .on('click',e=>{L.DomEvent.stopPropagation(e);hideResults();showDetail(p.id)}).addTo(layer).on('add',e=>paint(e.target));
   }
+  layer.eachLayer(paint);
   const extra=draft||hl;
   if(extra)L.marker(extra,{icon:pinIcon({rating:0},true),interactive:false,zIndexOffset:1000}).addTo(layer);
+  spinMugs();
   const c=$('count');c.hidden=!pubs.length;c.textContent=pubs.length;
   $('hint').style.opacity=pubs.length?0:1;
 }
@@ -456,7 +508,7 @@ map.on('click',e=>{
 const sheets=['edit','beer','detail','all'];
 const modalOpen=()=>['edit','beer','all'].some(s=>$(s).classList.contains('open'));
 function open(id){sheets.forEach(s=>$(s).classList.toggle('open',s===id));$('scrim').classList.toggle('on',id!=='detail')}
-function closeAll(){sheets.forEach(s=>$(s).classList.remove('open'));$('scrim').classList.remove('on');draft=null;hl=null;selId=null;cur=null;ring=[];renderPins()}
+function closeAll(){sheets.forEach(s=>$(s).classList.remove('open'));$('scrim').classList.remove('on');draft=null;hl=null;selId=null;cur=null;ring=[];clearRoute();renderPins()}
 $('scrim').onclick=closeAll;
 document.addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeAll()});
 document.addEventListener('keydown',e=>{
@@ -573,7 +625,7 @@ armDelete($('bDel'),'Löschen',()=>{
 function pubArt(name){
   let h=7;for(const ch of name)h=(h*31+ch.charCodeAt(0))>>>0;
   const walls=['#5a3f33','#3d4a5c','#4b3d55','#36503f','#5c4a2e','#4a4f57'];
-  const accents=['#c6f06b','#ff7a59','#e8c35a','#7fb8ff','#e98bb0','#9be3c9'];
+  const accents=['#d9a441','#c4553a','#e8c35a','#4f8a5b','#b9884f','#8fb996'];
   const wall=walls[h%walls.length], acc=accents[(h>>4)%accents.length];
   const lit=i=>(h>>(8+i))&1?'.85':'.22';
   const ini=esc((name.match(/[A-Za-zÄÖÜäöü0-9]/)||['T'])[0].toUpperCase());
@@ -603,16 +655,16 @@ function renderInfo(p,saved){
   const beers=[...(p.beers||[])].sort((a,b)=>(b.rating||0)-(a.rating||0)||(perHalf(a)||99)-(perHalf(b)||99));
   const cheap=beers.find(b=>perHalf(b)>0);
   const d=distTo(p);
-  const meta=[p.kind,d!=null?fmtDist(d)+' entfernt':''].filter(Boolean).join(' · ');
+  const rc=routeCache.get(rkey(p)), meta=p.kind||'';
   const n=ring.length;
   $('detail').innerHTML=`<div class="grab"></div>
     ${n>1?`<div class="pager"><button id="dPrev" aria-label="Nähere Kneipe" ${ringIdx<=0?'disabled':''}>‹</button><span>${ringIdx+1} / ${n} · nach Entfernung – wischen</span><button id="dNext" aria-label="Nächste Kneipe" ${ringIdx>=n-1?'disabled':''}>›</button></div>`:''}
     <div class="hero" id="dHero">${pubArt(p.name)}
       <button class="herocam" id="dCam" aria-label="Foto der Kneipe aufnehmen oder auswählen">${camSvg}<span>${p.photo?'Foto ändern':'Foto'}</span></button></div>
     <div class="row"><h2 class="sp">${esc(p.name)}</h2><button class="x" data-close aria-label="Schließen">${xSvg}</button></div>
-    ${meta?`<p class="sub" style="margin-bottom:6px">${esc(meta)}</p>`:''}
+<p class="sub" style="margin-bottom:6px">${esc(meta)}<span id="dWalk">${rc?walkTxt(rc,meta):d!=null?(meta?' · ':'')+fmtDist(d)+' entfernt':''}</span></p>
     ${saved?`<div class="score"><span class="n">${p.rating?p.rating+',0':'–'}</span><span class="s">${p.rating?'von 5':'noch nicht bewertet'}${cheap?` · Halbe ab ${eur(perHalf(cheap))}`:''}</span></div>`
-      :`<p class="sub">Noch nicht in deinen Tresen.</p>`}
+      :`<p class="sub">Noch nicht gespeichert.</p>`}
     <div class="list">${beers.length?beers.map(b=>`<div class="bli">
       <button class="thumb" data-pt="${esc(b.photo||'')}" aria-label="${b.photo?'Foto ansehen':'Kein Foto'}" ${b.photo?'':'disabled'}>${camSvg}</button>
       <button class="bb" data-beer="${esc(b.id)}"><span class="t"><b>${esc(b.name)}</b><small>${esc(b.size)} l ${miniStars(b.rating)}</small></span>
@@ -641,12 +693,43 @@ function renderInfo(p,saved){
 function showDetail(id,zoom){
   const p=pubs.find(x=>x.id===id);if(!p)return;
   cur={id};selId=id;draft=null;hl=null;renderPins();
-  syncRing(p);renderInfo(p,true);focusOn([p.lat,p.lng],zoom);
+  syncRing(p);renderInfo(p,true);showRoute(p);focusOn([p.lat,p.lng],zoom);
 }
 function showOsm(o,zoom){
   cur={osm:o};selId=null;draft=null;hl=[o.lat,o.lng];renderPins();
-  syncRing(o);renderInfo(o,false);focusOn([o.lat,o.lng],zoom);
+  syncRing(o);renderInfo(o,false);showRoute(o);focusOn([o.lat,o.lng],zoom);
 }
+/* Fußweg vom Standort zur Kneipe (OSRM-Fußgängerprofil der FOSSGIS, ohne Schlüssel) */
+let routeLayer=null,routeWant='';const routeCache=new Map();
+const rkey=p=>meLL?`${meLL[0].toFixed(4)},${meLL[1].toFixed(4)}>${p.lat.toFixed(5)},${p.lng.toFixed(5)}`:'';
+const walkTxt=(r,meta)=>`${meta?' · ':''}<span class="route-time">${Math.max(1,Math.round(r.dur/60))} Min.</span> zu Fuß · ${fmtDist(r.dist)}`;
+function clearRoute(){routeWant='';if(routeLayer){map.removeLayer(routeLayer);routeLayer=null}}
+function drawRoute(r){
+  if(routeLayer)map.removeLayer(routeLayer);
+  routeLayer=L.layerGroup([
+    L.polyline(r.ll,{color:'#0a0f0b',weight:9,opacity:.55,interactive:false}),
+    L.polyline(r.ll,{color:'#e0a63c',weight:4.5,opacity:.95,dashArray:'0.1 9',lineCap:'round',interactive:false})
+  ]).addTo(map);
+}
+async function showRoute(p){
+  const k=rkey(p);if(!k){clearRoute();return}
+  if(k===routeWant&&routeLayer)return;
+  routeWant=k;if(routeLayer){map.removeLayer(routeLayer);routeLayer=null}
+  if(map.distance(meLL,[p.lat,p.lng])>6000)return;
+  let r=routeCache.get(k);
+  if(!r){
+    try{
+      const res=await fetch(`https://routing.openstreetmap.de/routed-foot/route/v1/foot/${meLL[1]},${meLL[0]};${p.lng},${p.lat}?overview=full&geometries=geojson`);
+      const j=await res.json(),t=j.routes&&j.routes[0];if(!t)return;
+      r={ll:t.geometry.coordinates.map(([x,y])=>[y,x]),dur:t.duration,dist:t.distance};
+      r.ll.unshift(meLL);r.ll.push([p.lat,p.lng]);routeCache.set(k,r);
+    }catch(_){return}
+  }
+  if(routeWant!==k)return;
+  drawRoute(r);
+  const w=$('dWalk');if(w)w.innerHTML=walkTxt(r,p.kind)
+}
+
 /* Kneipen nach Entfernung durchblättern (Wischen links/rechts) */
 let ring=[],ringIdx=0;
 const near=(a,b)=>map.distance([a.lat,a.lng],[b.lat,b.lng])<30;
@@ -659,7 +742,7 @@ function buildRing(cur){
     const o=toOsm(f);if(!o.name||out.some(x=>near(x,o)))continue;
     out.push(o);
   }
-  if(!out.some(x=>near(x,cur)))out.push(cur.id?{id:cur.id,name:cur.name,lat:cur.lat,lng:cur.lng}:cur);
+  if(cur&&!out.some(x=>near(x,cur)))out.push(cur.id?{id:cur.id,name:cur.name,lat:cur.lat,lng:cur.lng}:cur);
   out.forEach(x=>x.d=map.distance(ref,[x.lat,x.lng]));
   return out.sort((a,b)=>a.d-b.d).slice(0,60);
 }
@@ -668,14 +751,14 @@ function syncRing(p){
   if(i<0){ring=buildRing(p);i=ring.findIndex(x=>near(x,p))}
   ringIdx=Math.max(0,i);
 }
+function openItem(x,zoom){const own=x.id?pubs.find(p=>p.id===x.id):knownAt(x);if(own)showDetail(own.id,zoom);else showOsm(x,zoom)}
 function step(d){
   const i=ringIdx+d;if(i<0||i>=ring.length){bump(d);return}
   const x=ring[i], s=$('detail');
   s.style.transition='transform .16s ease-in';s.style.transform=`translateX(${d>0?-110:110}%)`;
   setTimeout(()=>{
     ringIdx=i;
-    const own=x.id?pubs.find(p=>p.id===x.id):knownAt(x);
-    if(own)showDetail(own.id);else showOsm(x);
+    openItem(x);
     s.style.transition='none';s.style.transform=`translateX(${d>0?110:-110}%)`;s.offsetWidth;
     s.style.transition='transform .22s cubic-bezier(.2,.9,.25,1)';s.style.transform='translateX(0)';
     setTimeout(()=>{s.style.transition='';s.style.transform=''},240);
@@ -778,14 +861,14 @@ $('bAdd').onclick=()=>{hideResults();const c=map.getCenter();openEdit(null,[c.la
 function setMe(ll){
   meLL=ll;
   if(meMarker)meMarker.setLatLng(ll);else meMarker=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[18,18]}),interactive:false,zIndexOffset:-100}).addTo(map);
-  if(meCircle)meCircle.setLatLng(ll);else meCircle=L.circle(ll,{radius:1000,color:'#3d8bff',weight:1,opacity:.4,dashArray:'4 6',fillColor:'#3d8bff',fillOpacity:.04,interactive:false}).addTo(map);
+  if(meCircle)meCircle.setLatLng(ll);else meCircle=L.circle(ll,{radius:500,color:'#3d8bff',weight:1,opacity:.4,dashArray:'4 6',fillColor:'#3d8bff',fillOpacity:.04,interactive:false}).addTo(map);
 }
 function locate(onOk,onFail){
   if(!navigator.geolocation){onFail&&onFail();return}
   navigator.geolocation.getCurrentPosition(pos=>{const ll=[pos.coords.latitude,pos.coords.longitude];setMe(ll);onOk(ll)},
     ()=>onFail&&onFail(),{enableHighAccuracy:true,timeout:10000,maximumAge:60000});
 }
-const fitRadius=ll=>map.fitBounds(L.latLng(ll).toBounds(2000),{animate:false});
+const fitRadius=ll=>map.fitBounds(L.latLng(ll).toBounds(1000),{animate:false});
 $('bLocate').onclick=()=>locate(ll=>map.flyTo(ll,17,{duration:.8}),()=>toast('Standort wurde nicht freigegeben'));
 
 /* Export / Import */
@@ -796,7 +879,7 @@ $('bExport').onclick=async()=>{
   const json=JSON.stringify({app:'tresen',v:2,pubs,photos});
   try{
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));
-    a.download=`tresen-${new Date().toLocaleDateString('sv')}.json`;a.click();toast('Export erstellt');
+    a.download=`kneipenradar-${new Date().toLocaleDateString('sv')}.json`;a.click();toast('Export erstellt');
   }catch(e){try{await navigator.clipboard.writeText(json);toast('In die Zwischenablage kopiert')}catch(_){toast('Export nicht möglich')}}
 };
 $('bImport').onclick=()=>$('fileIn').click();
@@ -815,10 +898,23 @@ $('fileIn').onchange=async e=>{
 /* Toast */
 let tt;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),1800)}
 
-/* Start: erst eigene Kneipen (oder Celle), sobald der Standort da ist 1 km drumherum */
+/* Start: erst eigene Kneipen (oder Celle); mit Standort 500 m drumherum, nächste Kneipe mit Fußweg */
 if(pubs.length)map.fitBounds(L.latLngBounds(pubs.map(p=>[p.lat,p.lng])).pad(.3),{maxZoom:16});
 renderPins();
-locate(ll=>{if(!anyOpen())fitRadius(ll)});
+locate(ll=>{
+  if(anyOpen())return;
+  fitRadius(ll);
+  const z=map.getZoom(),m=gl.getMaplibreMap();let done=false;
+  const go=()=>{if(done||anyOpen())return;done=true;
+    const n=buildRing(null).filter(x=>x.d<=1500)[0];
+    if(n)openItem(n,z);else toast('Keine Kneipe in 500 m gefunden');
+  };
+  setTimeout(()=>{m.once('idle',go);setTimeout(go,4000)},60);
+});
+/* Seiten-Zoom sperren (iOS ignoriert user-scalable): nur die Karte zoomt */
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('touchmove',e=>{if(e.touches.length>1&&!e.target.closest('#map'))e.preventDefault()},{passive:false});
+document.addEventListener('dblclick',e=>{if(!e.target.closest('#map'))e.preventDefault()});
 function anyOpen(){return sheets.some(s=>$(s).classList.contains('open'))}
 
 /* PWA */
