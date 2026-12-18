@@ -220,6 +220,26 @@ body.peeking #fabs{bottom:calc(var(--safe-b) + var(--peekh,110px) + 12px)}
 #set .row .in{flex:1}
 #set .row .btn{height:48px}
 #sRes{margin-top:8px}
+.sortbar{display:flex;gap:6px;margin:0 0 8px}
+.sortbar button{flex:1;height:30px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--mute);font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px}
+.sortbar button.on{background:var(--hop);color:#1e1208;font-weight:600}
+.favpick[hidden]{display:none}
+.favpick{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 10px}
+.favpick button{height:28px;padding:0 11px;border-radius:999px;border:1px solid var(--line);color:var(--ink);font-size:13px}
+.favpick button.on{border-color:var(--hop);color:var(--hop)}
+#detail.peek .sortbar,#detail.peek .favpick{display:none}
+.menu{margin-top:10px}
+.menu .mh{display:flex;align-items:baseline;justify-content:space-between;font:400 19px/1.2 var(--serif);margin:0 0 2px}
+.menu .mh small{font:500 11px/1 var(--sans);color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.mi{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+.mi .t{flex:1}
+.mi .t b{display:block;font-weight:500;font-size:15px}
+.mi .t small{color:var(--mute);font-size:12px}
+.mi .pr{font-variant-numeric:tabular-nums;font-weight:600;text-align:right}
+.mi .pr small{display:block;color:var(--mute);font-size:11px;font-weight:400}
+.mi.fav .t b{color:var(--hop)}
+.mi.fav .t b::before{content:'★ ';font-size:12px}
+.pbprice{color:var(--hop);font-weight:600}
 .pager{display:flex;align-items:center;gap:6px;margin:0 0 8px;color:var(--mute);font-size:12px}
 .pager button{width:30px;height:26px;border-radius:9px;background:rgba(255,255,255,.07);color:var(--ink);font-size:16px;line-height:1}
 .pager button:disabled{opacity:.3}
@@ -337,6 +357,51 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const eur=n=>isFinite(n)?n.toLocaleString('de-DE',{style:'currency',currency:'EUR'}):'–';
 const num=s=>parseFloat(String(s).replace(',','.'));
 const perHalf=b=>{const p=num(b.price),l=num(b.size);return p>0&&l>0?p/l*0.5:NaN};
+
+/* Erfundene Getränkekarten für Kneipen in Celle (Beispieldaten, pro Kneipe immer gleich) */
+const CELLE=[52.6226,10.0805];
+const STYLES=['Pils','Helles','Weizen','Dunkel','Stout','Red Ale','IPA','Radler'];
+const MENU=[
+  {style:'Pils',names:['Jever Pils','Krombacher Pils','Beck’s Pils','Herrenhäuser Pils','Celler Pils'],base:3.5,sizes:[0.3,0.4,0.5]},
+  {style:'Helles',names:['Augustiner Hell','Tegernseer Hell','Celler Stadtbräu Hell'],base:3.9,sizes:[0.5]},
+  {style:'Weizen',names:['Erdinger Weißbier','Paulaner Hefe-Weizen','Franziskaner Weißbier'],base:4.2,sizes:[0.5]},
+  {style:'Dunkel',names:['Köstritzer Schwarzbier','Allerdunkel vom Fass'],base:4.0,sizes:[0.4,0.5]},
+  {style:'Stout',names:['Guinness'],base:5.9,sizes:[0.5]},
+  {style:'Red Ale',names:['Kilkenny','Smithwick’s Red Ale'],base:5.6,sizes:[0.5]},
+  {style:'IPA',names:['Celler Hopfenschlag IPA','BrewDog Punk IPA'],base:5.3,sizes:[0.33,0.4]},
+  {style:'Radler',names:['Radler','Alsterwasser'],base:3.6,sizes:[0.4,0.5]}
+];
+const hashStr=t=>{let x=2166136261;for(const c of t){x^=c.charCodeAt(0);x=Math.imul(x,16777619)}return x>>>0};
+const demoCache=new Map();
+function demoBeers(p){
+  if(!p||!p.name||!isFinite(p.lat))return [];
+  const key=p.name+'|'+p.lat.toFixed(3)+'|'+p.lng.toFixed(3);
+  if(demoCache.has(key))return demoCache.get(key);
+  let out=[];
+  if(L.latLng(CELLE).distanceTo([p.lat,p.lng])<8000){
+    let r=hashStr(key)||1;const rnd=()=>(r=Math.imul(r,1664525)+1013904223>>>0)/4294967296;
+    const irish=/irish|pub|o['’]|mc/i.test(p.name), bar=/bar/i.test(p.kind||'')||/bar|lounge|club/i.test(p.name);
+    const factor=(bar?1.12:1)*(0.86+rnd()*0.36);
+    const pick=[0];MENU.forEach((m,i)=>{if(i&&rnd()<(irish&&(m.style==='Stout'||m.style==='Red Ale')?0.95:0.42))pick.push(i)});
+    while(pick.length<3){const i=1+Math.floor(rnd()*(MENU.length-1));if(!pick.includes(i))pick.push(i)}
+    out=pick.slice(0,6).map(i=>{const m=MENU[i],size=m.sizes[Math.floor(rnd()*m.sizes.length)];
+      const price=Math.round(m.base*factor*(size/0.5)*(size<0.5?1.08:1)*10)/10;
+      return {name:m.names[Math.floor(rnd()*m.names.length)],style:m.style,size,price,demo:true}});
+  }
+  demoCache.set(key,out);return out;
+}
+const ownOf=x=>x&&(x.id?pubs.find(p=>p.id===x.id):knownAt(x));
+const allBeers=x=>{const o=ownOf(x);return [...((o&&o.beers)||[]),...demoBeers(x)]};
+const SORTKEY='kneipenradar.sort.v1';
+let sortPref=(()=>{try{return JSON.parse(localStorage.getItem(SORTKEY))||{mode:'dist',fav:''}}catch(_){return{mode:'dist',fav:''}}})();
+const saveSort=()=>{try{localStorage.setItem(SORTKEY,JSON.stringify(sortPref))}catch(_){}};
+const styleOf=b=>b.style||(STYLES.find(st=>(b.name||'').toLowerCase().includes(st.toLowerCase()))||'');
+/* Preis, nach dem gerade sortiert wird: Halbe des Lieblingsbiers bzw. günstigste Halbe */
+function keyPrice(x){
+  const bs=allBeers(x).filter(b=>perHalf(b)>0);
+  const rel=sortPref.mode==='fav'&&sortPref.fav?bs.filter(b=>styleOf(b)===sortPref.fav):bs;
+  return rel.length?Math.min(...rel.map(perHalf)):NaN;
+}
 const STAR='<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>';
 const starSvg=`<svg viewBox="0 0 24 24">${STAR}</svg>`;
 const miniStars=n=>n?`<span class="mini" aria-label="${n} von 5 Sternen">${[1,2,3,4,5].map(i=>`<svg viewBox="0 0 24 24" class="${i<=n?'on':''}">${STAR}</svg>`).join('')}</span>`:'';
@@ -533,7 +598,7 @@ function renderPins(){
   if(extra)L.marker(extra,{icon:pinIcon({rating:0},true),interactive:false,zIndexOffset:1000}).addTo(layer);
   spinMugs();
 }
-const match=(p,q)=>p.name.toLowerCase().includes(q)||(p.beers||[]).some(b=>b.name.toLowerCase().includes(q));
+const match=(p,q)=>p.name.toLowerCase().includes(q)||allBeers(p).some(b=>b.name.toLowerCase().includes(q)||(b.style||'').toLowerCase().includes(q));
 
 const fmtDist=d=>d<1000?`${Math.max(10,Math.round(d/10)*10)} m`:`${(d/1000).toFixed(1).replace('.',',')} km`;
 const distTo=p=>meLL?map.distance(meLL,[p.lat,p.lng]):null;
@@ -564,8 +629,8 @@ function restoreCard(){
 const clearSearch=()=>{$('q').value='';$('qx').hidden=true;$('results').hidden=true;$('detail').classList.remove('searching');wasPeek=false};
 function selectNearest(z){
   clearSearch();
-  const n=meLL?buildRing(null).filter(x=>x.d<=1500)[0]:null;
-  if(n){ring=[];openItem(n,z)}else showNone(meLL?'Keine Kneipe in der Nähe gefunden':'Kein Standort – über das Zahnrad festlegen');
+  const r=meLL?buildRing(null):[],n=r.find(x=>sortPref.mode!=='dist'||x.d<=1500)||r[0];
+  if(n&&n.d<=2500){ring=r;openItem(n,z)}else showNone(meLL?'Keine Kneipe in der Nähe gefunden':'Kein Standort – über das Zahnrad festlegen');
 }
 function showNone(msg){
   cur=null;selId=null;hl=null;ring=[];clearRoute();
@@ -730,14 +795,18 @@ function pubArt(name){
 /* Infokarte: eigene Kneipe (saved) oder Kneipe aus der Karte (OSM) */
 function renderInfo(p,saved){
   const beers=[...(p.beers||[])].sort((a,b)=>(b.rating||0)-(a.rating||0)||(perHalf(a)||99)-(perHalf(b)||99));
-  const cheap=beers.find(b=>perHalf(b)>0);
+  const cheap=[...beers,...demoBeers(p)].filter(b=>perHalf(b)>0).sort((a,b)=>perHalf(a)-perHalf(b))[0];
   const d=distTo(p);
   const rc=routeCache.get(rkey(p)), meta=p.kind||'';
-  const n=ring.length;
+  const n=ring.length, demo=demoBeers(p), fav=sortPref.fav, kp=keyPrice(p);
+  const demoSorted=[...demo].sort((a,b)=>(styleOf(b)===fav)-(styleOf(a)===fav)||perHalf(a)-perHalf(b));
+  const sortLbl={dist:'nach Entfernung',price:'nach Preis',fav:`nach ${fav||'Vorliebe'}`}[sortPref.mode];
   document.body.appendChild($('sbox'));$('detail').classList.remove('searching');
   $('detail').innerHTML=`<div class="drag"><div class="grab"></div>
-    <div class="peekbar"><b>${esc(p.name)}</b> <span id="dWalk2">${rc?` · <span class="route-time">${Math.max(1,Math.round(rc.dur/60))} Min.</span> zu Fuß`:''}</span></div>
-    ${n>1?`<div class="pager"><button id="dPrev" aria-label="Nähere Kneipe" ${ringIdx<=0?'disabled':''}>‹</button><span>${ringIdx+1} / ${n} · nach Entfernung – wischen</span><button id="dNext" aria-label="Nächste Kneipe" ${ringIdx>=n-1?'disabled':''}>›</button></div>`:''}
+    <div class="peekbar"><b>${esc(p.name)}</b> <span id="dWalk2">${rc?` · <span class="route-time">${Math.max(1,Math.round(rc.dur/60))} Min.</span> zu Fuß`:''}</span>${isFinite(kp)?` · <span class="pbprice">${sortPref.mode==='fav'&&fav?fav+' ':''}½ ${eur(kp)}</span>`:''}</div>
+    <div class="sortbar"><button data-sort="dist" class="${sortPref.mode==='dist'?'on':''}">Nähe</button><button data-sort="price" class="${sortPref.mode==='price'?'on':''}">Preis</button><button data-sort="fav" class="${sortPref.mode==='fav'?'on':''}">🍺 ${esc(fav||'Lieblingsbier')}</button></div>
+    <div class="favpick" hidden>${STYLES.map(st=>`<button data-fav="${st}" class="${st===fav?'on':''}">${st}</button>`).join('')}</div>
+    ${n>1?`<div class="pager"><button id="dPrev" aria-label="Nähere Kneipe" ${ringIdx<=0?'disabled':''}>‹</button><span>${ringIdx+1} / ${n} · ${sortLbl} – wischen</span><button id="dNext" aria-label="Nächste Kneipe" ${ringIdx>=n-1?'disabled':''}>›</button></div>`:''}
     <div class="dhead"><div class="hero mini" id="dHero">${pubArt(p.name)}
       <button class="herocam" id="dCam" aria-label="Foto der Kneipe aufnehmen oder auswählen">${camSvg}<span>Foto</span></button></div>
       <div class="dt"><h2>${esc(p.name)}</h2><p class="sub">${esc(meta)}<span id="dWalk">${rc?walkTxt(rc,meta):d!=null?(meta?' · ':'')+fmtDist(d)+' entfernt':''}</span></p></div>
@@ -747,7 +816,8 @@ function renderInfo(p,saved){
     <div class="list">${beers.length?beers.map(b=>`<div class="bli">
       <button class="thumb" data-pt="${esc(b.photo||'')}" aria-label="${b.photo?'Foto ansehen':'Kein Foto'}" ${b.photo?'':'disabled'}>${camSvg}</button>
       <button class="bb" data-beer="${esc(b.id)}"><span class="t"><b>${esc(b.name)}</b><small>${esc(b.size)} l ${miniStars(b.rating)}</small></span>
-      <span class="pr">${eur(num(b.price))}<small>${perHalf(b)>0?eur(perHalf(b))+' / ½':''}</small></span></button></div>`).join(''):'<div class="empty">Noch keine Biere eingetragen.</div>'}</div>
+      <span class="pr">${eur(num(b.price))}<small>${perHalf(b)>0?eur(perHalf(b))+' / ½':''}</small></span></button></div>`).join(''):(demo.length?'':'<div class="empty">Noch keine Biere eingetragen.</div>')}</div>
+    ${demo.length?`<div class="menu"><div class="mh">Getränkekarte <small>Beispielpreise</small></div>${demoSorted.map(b=>`<div class="mi ${styleOf(b)===fav?'fav':''}"><span class="t"><b>${esc(b.name)}</b><small>${String(b.size).replace('.',',')} l · ${esc(b.style)}</small></span><span class="pr">${eur(b.price)}<small>${eur(perHalf(b))} / ½</small></span></div>`).join('')}</div>`:''}
     ${p.note?`<p class="note">„${esc(p.note)}“</p>`:''}
     <div class="acts"><button class="btn ghost" id="dEdit">${saved?'Bearbeiten':'Bewerten'}</button><button class="btn pri" id="dBeer">+ Bier</button></div>
     <a class="osm" href="https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lng}#map=19/${p.lat}/${p.lng}" target="_blank" rel="noopener">In OpenStreetMap öffnen</a>`;
@@ -762,6 +832,11 @@ function renderInfo(p,saved){
   $('detail').querySelector('.drag').insertBefore($('sbox'),$('detail').querySelector('.peekbar'));wasPeek=false;
   $('dCam').onclick=e=>{e.stopPropagation();$('pFile').click()};
   if(n>1){$('dPrev').onclick=()=>step(-1);$('dNext').onclick=()=>step(1)}
+  $('detail').querySelectorAll('[data-sort]').forEach(b=>b.onclick=e=>{e.stopPropagation();
+    const m=b.dataset.sort;
+    if(m==='fav'&&(!sortPref.fav||sortPref.mode==='fav')){const f=$('detail').querySelector('.favpick');f.hidden=!f.hidden;fitCheck();return}
+    setSort(m)});
+  $('detail').querySelectorAll('[data-fav]').forEach(b=>b.onclick=e=>{e.stopPropagation();sortPref.fav=b.dataset.fav;setSort('fav')});
   if(p.photo)photoUrl(p.photo).then(u=>{if(!u)return;const h=$('dHero');if(!h)return;h.style.backgroundImage=`url("${u}")`;h.classList.add('has');h.onclick=()=>showPhoto(u)});
   $('detail').querySelectorAll('[data-pt]').forEach(el=>{
     if(!el.dataset.pt)return;
@@ -784,6 +859,12 @@ function setSearching(on){
 }
 /* iOS-Tastatur: Infokarte über die Tastatur heben */
 if(window.visualViewport){const kb=()=>{const v=visualViewport;$('detail').style.bottom=Math.max(0,innerHeight-v.height-v.offsetTop)+'px'};visualViewport.addEventListener('resize',kb);visualViewport.addEventListener('scroll',kb)}
+function setSort(m){
+  sortPref.mode=m;saveSort();
+  if(!meLL){toast('Erst einen Standort festlegen');return}
+  ring=buildRing(null);const n=ring[0];
+  if(n){openItem(n);toast({dist:'Sortiert nach Entfernung',price:'Sortiert nach Bierpreis',fav:`Sortiert nach ${sortPref.fav}`}[m])}
+}
 function showDetail(id,zoom){
   const p=pubs.find(x=>x.id===id);if(!p)return;
   cur={id};selId=id;draft=null;hl=null;renderPins();
@@ -840,7 +921,12 @@ function buildRing(cur){
   }
   if(cur&&!out.some(x=>near(x,cur)))out.push(cur.id?{id:cur.id,name:cur.name,lat:cur.lat,lng:cur.lng}:cur);
   out.forEach(x=>x.d=map.distance(ref,[x.lat,x.lng]));
-  return out.sort((a,b)=>a.d-b.d).slice(0,60);
+  let list=out.sort((a,b)=>a.d-b.d).filter((x,i)=>i<40&&(x.d<=2500||(cur&&near(x,cur))));
+  if(sortPref.mode!=='dist'){
+    list.forEach(x=>x.k=keyPrice(x));
+    list.sort((a,b)=>(isFinite(a.k)?0:1)-(isFinite(b.k)?0:1)||(a.k-b.k)||a.d-b.d);
+  }
+  return list;
 }
 function syncRing(p){
   let i=ring.findIndex(x=>near(x,p));
@@ -921,12 +1007,13 @@ function osmSearch(q){
   const ref=meLL||[map.getCenter().lat,map.getCenter().lng], seen=new Set(), out=[];
   for(const f of m.querySourceFeatures('omt',{sourceLayer:'poi',filter:PUBF})){
     if(f.geometry.type!=='Point')continue;
-    const o=toOsm(f);if(!o.name.toLowerCase().includes(q))continue;
+    const o=toOsm(f);o.hit=demoBeers(o).filter(b=>b.name.toLowerCase().includes(q)||b.style.toLowerCase().includes(q));
+    if(!o.name.toLowerCase().includes(q)&&!o.hit.length)continue;
     const key=o.name+'|'+o.lat.toFixed(4)+'|'+o.lng.toFixed(4);if(seen.has(key))continue;seen.add(key);
     if(knownAt(o))continue;
     o.d=map.distance(ref,[o.lat,o.lng]);out.push(o);
   }
-  return out.sort((a,b)=>a.d-b.d).slice(0,8);
+  return out.sort((a,b)=>a.d-b.d).slice(0,12);
 }
 function hideResults(){$('results').hidden=true;if($('detail').classList.contains('searching')&&!$('q').value.trim())setSearching(false)}
 function search(){
@@ -935,11 +1022,11 @@ function search(){
   $('qx').hidden=!raw;
   if(!q){$('results').hidden=true;fitCheck();return}
   const own=pubs.filter(p=>match(p,q)).map(p=>{
-    const hit=(p.beers||[]).filter(b=>b.name.toLowerCase().includes(q)).map(b=>b.name);
+    const hit=allBeers(p).filter(b=>b.name.toLowerCase().includes(q)||(b.style||'').toLowerCase().includes(q)).map(b=>b.demo?`${b.name} ${eur(b.price)}`:b.name);
     const d=distTo(p);
     return {own:p,title:p.name,sub:hit.length?`🍺 ${hit.join(', ')}`:[p.kind||'Deine Kneipe',d!=null?fmtDist(d):''].filter(Boolean).join(' · ')};
   });
-  const osm=osmSearch(q).map(o=>({osm:o,title:o.name,sub:`${o.kind} · ${fmtDist(o.d)}`}));
+  const osm=osmSearch(q).map(o=>({osm:o,title:o.name,sub:o.hit.length&&!o.name.toLowerCase().includes(q)?`🍺 ${o.hit.map(b=>`${b.name} ${eur(b.price)}`).join(', ')} · ${fmtDist(o.d)}`:`${o.kind} · ${fmtDist(o.d)}`}));
   results=[...own,...osm];
   $('results').innerHTML=results.length?results.map((r,i)=>`<button class="res" data-i="${i}"><span class="dot ${r.own?'own':''}"></span><span class="t"><b>${esc(r.title)}</b><small>${esc(r.sub)}</small></span></button>`).join('')
     :`<div class="res none">Nichts gefunden – in der Nähe gibt es keine Kneipe und keines deiner Biere mit „${esc(raw)}“.</div>`;
