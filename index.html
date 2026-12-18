@@ -86,7 +86,8 @@ button{cursor:pointer;border:0;background:none}
 .mugpin.sel .shadow{left:9px;width:32px;height:9px;bottom:-6px;animation:mugshadow 1.6s ease-in-out infinite}
 @keyframes mugbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 @keyframes mugshadow{0%,100%{transform:scaleX(1);opacity:1}50%{transform:scaleX(.7);opacity:.6}}
-.route-time{color:var(--hop);font-weight:600}
+.route-time{color:#5ee9ff;font-weight:600;text-shadow:0 0 8px rgba(30,213,255,.6)}
+.route-glow{filter:blur(2px)}
 .me{width:18px;height:18px;border-radius:50%;background:#3d8bff;border:3px solid #fff;box-shadow:0 0 0 8px rgba(61,139,255,.25)}
 
 /* Sheets */
@@ -707,8 +708,10 @@ function clearRoute(){routeWant='';if(routeLayer){map.removeLayer(routeLayer);ro
 function drawRoute(r){
   if(routeLayer)map.removeLayer(routeLayer);
   routeLayer=L.layerGroup([
-    L.polyline(r.ll,{color:'#0a0f0b',weight:9,opacity:.55,interactive:false}),
-    L.polyline(r.ll,{color:'#e0a63c',weight:4.5,opacity:.95,dashArray:'0.1 9',lineCap:'round',interactive:false})
+    L.polyline(r.ll,{color:'#00b3ff',weight:16,opacity:.16,interactive:false,className:'route-glow'}),
+    L.polyline(r.ll,{color:'#1fd5ff',weight:8,opacity:.35,interactive:false,className:'route-glow'}),
+    L.polyline(r.ll,{color:'#5ee9ff',weight:3.5,opacity:1,lineCap:'round',lineJoin:'round',interactive:false}),
+    L.polyline(r.ll,{color:'#e8fbff',weight:1.2,opacity:.9,lineCap:'round',lineJoin:'round',interactive:false})
   ]).addTo(map);
 }
 async function showRoute(p){
